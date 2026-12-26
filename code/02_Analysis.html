@@ -353,8 +353,51 @@ display: none;
 </div>
 
 
+<div id="dataframes-used" class="section level3">
+<h3>DATAFRAMES USED</h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Definition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>cri</em></td>
+<td>Original replication data at the effect-level in wide format</td>
+</tr>
+<tr>
+<td><em>cri_long</em></td>
+<td>Raw replication results in long form</td>
+</tr>
+<tr>
+<td><em>cri_cur_long</em></td>
+<td>Curated results in long form</td>
+</tr>
+<tr>
+<td><em>cri_long_trim</em></td>
+<td>Trimmed results (5%) in long form</td>
+</tr>
+<tr>
+<td><em>cri_team_orig</em></td>
+<td>Raw results aggregated by team</td>
+</tr>
+<tr>
+<td><em>cri_team_cur</em></td>
+<td>Curated results aggregated by team</td>
+</tr>
+<tr>
+<td><em>cri_team_trim</em></td>
+<td>Trimmed results aggregated by team</td>
+</tr>
+</tbody>
+</table>
 <p>This file uses the cleaned data for the following variables to
 provide statistical output.</p>
+</div>
+<div id="dependent-variables" class="section level3">
+<h3>DEPENDENT VARIABLES</h3>
 <table>
 <colgroup>
 <col width="24%" />
@@ -362,30 +405,30 @@ provide statistical output.</p>
 <col width="36%" />
 </colgroup>
 <thead>
-<tr class="header">
+<tr>
 <th>Metric</th>
 <th>Definition</th>
 <th>Measure</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
-<td><em>Direct Reproduction</em> (verif)</td>
+<tr>
+<td><em>Directional Reproduction</em> (verif)</td>
 <td>The direction of the regression coefficient is the same as the
 original &amp; either within 0.05 absolute difference or the same
 significance at p&lt;0.05 threshold</td>
 <td>1=verified, 0=not</td>
 </tr>
-<tr class="even">
+<tr>
 <td><em>Exact Replication</em> (exact)</td>
-<td>The value of the replication odd-ratio is identical to the second
-decimal place of the original (0.01)</td>
+<td>The ratio of the replication odds ratio to the original is within a
+1% margin (i.e., within 0.01 decimal places)</td>
 <td>1=exact, 0=not</td>
 </tr>
-<tr class="odd">
+<tr>
 <td><em>Replication Error</em> (deviance_abs)</td>
-<td>The absolute deviation of the replicated odd-ratio from the original
-odds-ratio</td>
+<td>The absolute deviation of the replicated odds ratio from the
+original, expressed as a symmetric ratio (capped at 7)</td>
 <td>continuous measure starting from exact (=0) and increasing in
 positive values to measure the error</td>
 </tr>
@@ -395,6 +438,7 @@ positive values to measure the error</td>
 library(pacman)
 
 pacman::p_load(&quot;dplyr&quot;, &quot;readr&quot;, &quot;lattice&quot;, &quot;tidyr&quot;, &quot;readxl&quot;, &quot;knitr&quot;, &quot;boot&quot;, &quot;ragg&quot;, &quot;kableExtra&quot;, &quot;ggpubr&quot;,&quot;lme4&quot;, &quot;jtools&quot;,&quot;sjPlot&quot;, &quot;sjmisc&quot;, &quot;sjlabelled&quot;, &quot;rvest&quot;, &quot;lavaan&quot;, &quot;lavaanPlot&quot;, &quot;see&quot;, &quot;ggtext&quot;, &quot;specr&quot;)</code></pre>
+</div>
 <div id="load-data" class="section level2">
 <h2>Load Data</h2>
 <pre class="r"><code># load data from 01_Data_Prep
@@ -404,132 +448,11 @@ load(file = here::here(&quot;data&quot;,&quot;data.Rdata&quot;))
 # disable scientific notation
 options(scipen = 999)</code></pre>
 </div>
-<div id="team-level-data-prep" class="section level2">
-<h2>Team-Level Data Prep</h2>
-<p>Our observations take place only at the team level, therefore it is
-only necessary to run a regression on the team averages (‘level-2’) of
-the three outcome variables <em>verif</em>, <em>exact</em> and
-<em>deviance_abs</em>.</p>
-<p>Aggregate data to team-level</p>
-<pre class="r"><code># curated
-cri_team &lt;- cri_cur_long %&gt;%
-  mutate(u_expgroup1 = as.numeric(u_expgroup1)) %&gt;%
-  group_by(u_teamid) %&gt;%
-  summarize(verif_m = mean(verif, na.rm = T),
-            verif_sd = sd(verif, na.rm = T),
-            exact_m = mean(exact, na.rm = T),
-            exact_sd = sd(exact, na.rm = T),
-            dev_m = mean(deviance_abs, na.rm = T),
-            dev_sd = sd(deviance_abs, na.rm = T),
-            stata = mean(stata, na.rm = T),
-            degree = mean(degree, na.rm = T),
-            stat_skill = mean(stat_skill, na.rm = T),
-            numinteam = mean(numinteam, na.rm = T),
-            exp = mean(u_expgroup1, na.rm = T),
-            difficult = mean(difficult, na.rm = T),
-            routine = mean(routine, na.rm = T))
-
-cri_team_orig &lt;- cri_long %&gt;%
-  group_by(u_teamid) %&gt;%
-  mutate(u_expgroup1 = as.numeric(u_expgroup1)) %&gt;%
-  summarize(verif_m = mean(verif, na.rm = T),
-            verif_sd = sd(verif, na.rm = T),
-            exact_m = mean(exact, na.rm = T),
-            exact_sd = sd(exact, na.rm = T),
-            dev_m = mean(deviance_abs, na.rm = T),
-            dev_sd = sd(deviance_abs, na.rm = T),
-            stata = mean(stata, na.rm = T),
-            degree = mean(degree, na.rm = T),
-            stat_skill = mean(stat_skill, na.rm = T),
-            numinteam = mean(numinteam, na.rm = T),
-            exp = mean(u_expgroup1, na.rm = T),
-            difficult = mean(difficult, na.rm = T))</code></pre>
-<div id="trim-reanalysis" class="section level3">
-<h3>5% Trim Reanalysis</h3>
-<p>Based on peer review feedback we decided it is pertinent to generate
-a set of results where the two most deviant verification result teams
-were excluded from both groups (roughly 5% of each group). This carries
-the logic that teams that were unmotivated, unskilled or made major
-mistakes would probably not get their results published in a journal or
-in a study if they were subject to peer review, editor review or if seen
-by the original study’s authors. It also reflects that in three teams in
-the study had questionable methods competencies (also just under 5% of
-the total study). This leads to two teams being dropped from each group
-to have a fair/equal distribution of trimming by group</p>
-<pre class="r"><code># find most distant verifications
-cri_team_trim &lt;- cri_team %&gt;%
-  group_by(exp) %&gt;%
-  arrange(verif_m) %&gt;%
-  mutate(count = row_number())
-
-#select lowest scores on verif by team
-team_trim &lt;- unique(cri_team_trim$u_teamid[cri_team_trim$count &lt; 3])
-
-#create new df with those lowest two teams removed
-cri_long_trim &lt;- cri_long %&gt;%
-  subset(!(u_teamid %in% team_trim))
-
-rm(cri_team_trim)</code></pre>
-<pre class="r"><code>cri_team_trimmed &lt;- cri_long_trim %&gt;%
-  mutate(u_expgroup1 = as.numeric(u_expgroup1)) %&gt;%
-  group_by(u_teamid) %&gt;%
-  summarize(verif_m = mean(verif, na.rm = T),
-            verif_sd = sd(verif, na.rm = T),
-            exact_m = mean(exact, na.rm = T),
-            exact_sd = sd(exact, na.rm = T),
-            dev_m = mean(deviance_abs, na.rm = T),
-            dev_sd = sd(deviance_abs, na.rm = T),
-            stata = mean(stata, na.rm = T),
-            degree = mean(degree, na.rm = T),
-            stat_skill = mean(stat_skill, na.rm = T),
-            numinteam = mean(numinteam, na.rm = T),
-            exp = mean(u_expgroup1, na.rm = T),
-            difficult = mean(difficult, na.rm = T),
-            routine = mean(routine, na.rm = T))</code></pre>
-</div>
-<div id="final-prep" class="section level3">
-<h3>Final Prep</h3>
-<pre class="r"><code>cri_team$degree &lt;- factor(cri_team$degree, labels = c(&quot;Sociology&quot;, &quot;Political Science&quot;, &quot;Other&quot;))
-
-cri_team_orig$degree &lt;- factor(cri_team_orig$degree, labels = c(&quot;Sociology&quot;, &quot;Political Science&quot;, &quot;Other&quot;))
-
-cri_team_trimmed$degree &lt;- factor(cri_team_trimmed$degree, labels = c(&quot;Sociology&quot;, &quot;Political Science&quot;, &quot;Other&quot;))
-
-cri_team_orig &lt;- cri_team_orig %&gt;%
-  mutate(degree_soc = ifelse(degree == &quot;Sociology&quot;, 1, 0))
-
-cri_team &lt;- cri_team %&gt;%
-  mutate(degree_soc = ifelse(degree == &quot;Sociology&quot;, 1, 0))
-
-cri_team_trimmed &lt;- cri_team_trimmed %&gt;%
-  mutate(degree_soc = ifelse(degree == &quot;Sociology&quot;, 1, 0))
-
-# trim outlier
-cri_team$stat_skill &lt;- ifelse(cri_team$stat_skill &lt; -4, -4, cri_team$stat_skill)
-cri_team_orig$stat_skill &lt;- ifelse(cri_team_orig$stat_skill &lt; -4, -4, cri_team_orig$stat_skill)
-
-# make an easy file for descriptives for 03_Figures workflow
-write_rds(cri_team_orig, here::here(&quot;data&quot;,&quot;cri_team.RDS&quot;))
-
-# merge qualitative features
-qual_out &lt;- qual_out %&gt;%
-  rename(u_teamid = u_teamid2)
-
-cri_team &lt;- cri_team %&gt;%
-  left_join(qual_out, by = &quot;u_teamid&quot;)
-
-cri_team_orig &lt;- cri_team_orig %&gt;%
-  left_join(qual_out, by = &quot;u_teamid&quot;)
-
-cri_team_trimmed &lt;- cri_team_trimmed %&gt;%
-  left_join(qual_out, by = &quot;u_teamid&quot;)</code></pre>
-</div>
-</div>
 <div id="statistics-and-predictive-models" class="section level2">
 <h2>Statistics and Predictive Models</h2>
 <div id="correlations-by-group" class="section level3">
 <h3>Correlations by Group</h3>
-<pre class="r"><code>cri_team_c&lt;- cri_team %&gt;%
+<pre class="r"><code>cri_team_c&lt;- cri_team_cur %&gt;%
   select(exp, verif_m, exact_m, dev_m, stata, stat_skill, difficult, degree_soc, numinteam, Mistake, Procedural, Mistake_Procedural, Interpretational, Questionable_Skills)
 
 cri_team_orig_c &lt;- cri_team_orig %&gt;%
@@ -622,18 +545,18 @@ O_2_OG &lt;- lm(verif_m ~ stata + stat_skill + difficult, data = subset(cri_team
 O_3_OG &lt;- lm(dev_m ~ stata + stat_skill + difficult, data = subset(cri_team_orig, exp == 0))
 
 # curated - pooled
-M_1 &lt;- lm(exact_m ~ stata + stat_skill + difficult + degree_soc + exp, data = cri_team)
-M_2 &lt;- lm(verif_m ~ stata + stat_skill + difficult + degree_soc + exp, data = cri_team)
-M_3 &lt;- lm(dev_m ~ stata + stat_skill + difficult + degree_soc + exp, data = cri_team)
+M_1 &lt;- lm(exact_m ~ stata + stat_skill + difficult + degree_soc + exp, data = cri_team_cur)
+M_2 &lt;- lm(verif_m ~ stata + stat_skill + difficult + degree_soc + exp, data = cri_team_cur)
+M_3 &lt;- lm(dev_m ~ stata + stat_skill + difficult + degree_soc + exp, data = cri_team_cur)
 
 # curated - by group
-M_1_aTG &lt;- lm(exact_m ~ stata + stat_skill + difficult, data = subset(cri_team, exp == 1))
-M_2_aTG &lt;- lm(verif_m ~ stata + stat_skill + difficult, data = subset(cri_team, exp == 1))
-M_3_aTG &lt;- lm(dev_m ~ stata + stat_skill + difficult, data = subset(cri_team, exp == 1))
+M_1_aTG &lt;- lm(exact_m ~ stata + stat_skill + difficult, data = subset(cri_team_cur, exp == 1))
+M_2_aTG &lt;- lm(verif_m ~ stata + stat_skill + difficult, data = subset(cri_team_cur, exp == 1))
+M_3_aTG &lt;- lm(dev_m ~ stata + stat_skill + difficult, data = subset(cri_team_cur, exp == 1))
 
-M_1_OG &lt;- lm(exact_m ~ stata + stat_skill + difficult, data = subset(cri_team, exp == 0))
-M_2_OG &lt;- lm(verif_m ~ stata + stat_skill + difficult, data = subset(cri_team, exp == 0))
-M_3_OG &lt;- lm(dev_m ~ stata + stat_skill + difficult, data = subset(cri_team, exp == 0))
+M_1_OG &lt;- lm(exact_m ~ stata + stat_skill + difficult, data = subset(cri_team_cur, exp == 0))
+M_2_OG &lt;- lm(verif_m ~ stata + stat_skill + difficult, data = subset(cri_team_cur, exp == 0))
+M_3_OG &lt;- lm(dev_m ~ stata + stat_skill + difficult, data = subset(cri_team_cur, exp == 0))
 
 # trimmed - pooled
 
@@ -651,45 +574,91 @@ T_1_OG &lt;- lm(exact_m ~ stata + stat_skill + difficult, data = subset(cri_team
 T_2_OG &lt;- lm(verif_m ~ stata + stat_skill + difficult, data = subset(cri_team_trimmed, exp == 0))
 T_3_OG &lt;- lm(dev_m ~ stata + stat_skill + difficult, data = subset(cri_team_trimmed, exp == 0))
 
-orig_results &lt;- mget(ls(pattern = &quot;O_&quot;))
-cur_results &lt;- mget(ls(pattern = &quot;M_&quot;))
-trim_results &lt;- mget(ls(patter = &quot;T_&quot;))</code></pre>
+# CORRECTION (December 2026): the model lists used to be built with
+# mget(ls(pattern = &quot;O_&quot;)), which returns the models in name order
+# (O_1 = exact_m, O_2 = verif_m, O_3 = dev_m). The Word exports below had no
+# outcome labels, and the published Table 4, S8 and S9 labelled the first
+# block &quot;Directional Reproduction&quot; and the second &quot;Exact Replication&quot;, i.e.
+# the wrong way round. The lists are now built explicitly, in the order of
+# the published tables (directional, exact, error), and every exported
+# column carries its outcome label. See 04_Correction_Tables.Rmd.
+orig_results &lt;- list(O_2, O_2_aTG, O_2_OG, O_1, O_1_aTG, O_1_OG, O_3, O_3_aTG, O_3_OG)
+cur_results  &lt;- list(M_2, M_2_aTG, M_2_OG, M_1, M_1_aTG, M_1_OG, M_3, M_3_aTG, M_3_OG)
+trim_results &lt;- list(T_2, T_2_aTG, T_2_OG, T_1, T_1_aTG, T_1_OG, T_3, T_3_aTG, T_3_OG)
+
+dv_labels &lt;- c(&quot;Directional Pooled&quot;, &quot;Directional TG&quot;, &quot;Directional OG&quot;,
+               &quot;Exact Pooled&quot;, &quot;Exact TG&quot;, &quot;Exact OG&quot;,
+               &quot;Error Pooled&quot;, &quot;Error TG&quot;, &quot;Error OG&quot;)
+
+# check that every column has the dependent variable its label says
+dv_expected &lt;- rep(c(&quot;verif_m&quot;, &quot;exact_m&quot;, &quot;dev_m&quot;), each = 3)
+for (res in list(orig_results, cur_results, trim_results)) {
+  stopifnot(identical(unname(sapply(res, function(m) all.vars(formula(m))[1])), dv_expected))
+}</code></pre>
 </div>
 <div id="results" class="section level3">
 <h3>Results</h3>
-<p>Saved in Word for paper</p>
-<pre class="r"><code>tab_model(orig_results, show.se = F, show.ci = F, p.style = &quot;stars&quot;, p.threshold = c(0.05, 0.01, 0.001), dv.labels = c(&quot;Pooled&quot;,&quot;TG&quot;,&quot;OG&quot;,&quot;Pooled&quot;,&quot;TG&quot;,&quot;OG&quot;,&quot;Pooled&quot;,&quot;TG&quot;,&quot;OG&quot;), file = here::here(&quot;results&quot;, &quot;Reg_Table_Orig.doc&quot;))</code></pre>
+<p>Saved in Word for paper (columns in the order of the published
+tables: Directional Reproduction, Exact Replication, Replication
+Error)</p>
+<pre class="r"><code>tab_model(orig_results, show.se = T, show.ci = F, p.style = &quot;stars&quot;, p.threshold = c(0.05, 0.01, 0.001), dv.labels = dv_labels, file = here::here(&quot;results&quot;, &quot;Reg_Table_Orig.doc&quot;))</code></pre>
+<pre><code>## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.</code></pre>
 <table style="border-collapse:collapse; border:none;">
 <tr>
 <th style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm;  text-align:left; ">
  
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Pooled
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Directional Pooled
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-TG
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Directional TG
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-OG
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Directional OG
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Pooled
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Exact Pooled
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-TG
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Exact TG
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-OG
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Exact OG
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Pooled
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Error Pooled
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-TG
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Error TG
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-OG
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Error OG
 </th>
 </tr>
 <tr>
@@ -700,60 +669,114 @@ Predictors
 Estimates
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  ">
-Estimates
+std. Error
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  ">
 Estimates
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  ">
-Estimates
+std. Error
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  ">
 Estimates
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  col7">
-Estimates
+std. Error
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  col8">
 Estimates
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  col9">
-Estimates
+std. Error
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  0">
 Estimates
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  1">
+std. Error
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  2">
+Estimates
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  3">
+std. Error
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  4">
+Estimates
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  5">
+std. Error
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  6">
+Estimates
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  7">
+std. Error
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  8">
+Estimates
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  9">
+std. Error
 </td>
 </tr>
 <tr>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:left; ">
 (Intercept)
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.43 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.59 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.49 <sup>***</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.89 <sup>***</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.03
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.91 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.03
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.91 <sup>***</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
-0.91 <sup>***</sup>
+0.04
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
-0.09 <sup>**</sup>
+0.45 <sup>***</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.06
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
+0.60 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+0.08
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
+0.51 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+0.07
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  4">
+0.44 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  5">
+0.23
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 6">
 0.03 <sup>***</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
-0.10 <sup></sup>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 7">
+0.01
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 8">
+0.56 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 9">
+0.36
 </td>
 </tr>
 <tr>
@@ -761,31 +784,58 @@ Estimates
 stata
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.14 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.24 <sup>*</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.01 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.04 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.04
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.07 <sup>*</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.03
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.01 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
--0.03 <sup></sup>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+0.06
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
+0.14 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.08
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
+0.24 <sup>*</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+0.10
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
+0.01 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+0.09
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  4">
+-0.19 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  5">
+0.27
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 6">
 -0.02 <sup>*</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
--0.04 <sup></sup>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 7">
+0.01
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 8">
+-0.33 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 9">
+0.47
 </td>
 </tr>
 <tr>
@@ -793,63 +843,117 @@ stata
 stat skill
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.03 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.06 <sup>*</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.00 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.01 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.01
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.02 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.01
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+-0.01 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
--0.00 <sup></sup>
+0.02
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
--0.01 <sup></sup>
+-0.03 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
-0.00 <sup>*</sup>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.02
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
--0.02 <sup></sup>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
+-0.06 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+0.03
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
+-0.00 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+0.03
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  4">
+-0.07 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  5">
+0.07
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 6">
+0.00 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 7">
+0.00
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 8">
+-0.14 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 9">
+0.14
 </td>
 </tr>
 <tr>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:left; ">
 difficult
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.14 <sup>**</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.17 <sup>*</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.13 <sup>*</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.06 <sup>**</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.02
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.04 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.03
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.08 <sup>*</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
--0.01 <sup></sup>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+0.03
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
+-0.14 <sup>**</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.05
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
+-0.16 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+0.08
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
+-0.14 <sup>*</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+0.06
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  4">
+-0.20 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  5">
+0.16
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 6">
 0.01 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
--0.02 <sup></sup>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 7">
+0.01
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 8">
+-0.34 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 9">
+0.27
 </td>
 </tr>
 <tr>
@@ -857,82 +961,124 @@ difficult
 degree soc
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.03 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.02 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.04
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
-0.01 <sup></sup>
+-0.05 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.07
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  4">
+0.03 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  5">
+0.26
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 6">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 7">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 8">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 9">
 </td>
 </tr>
 <tr>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:left; ">
 exp
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.25 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.05 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.03
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
--0.06 <sup></sup>
+0.24 <sup>***</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.06
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  4">
+-0.34 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  5">
+0.23
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 6">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 7">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 8">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 9">
 </td>
 </tr>
 <tr>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:left; padding-top:0.1cm; padding-bottom:0.1cm; border-top:1px solid;">
 Observations
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 85
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 39
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 46
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 85
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 39
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 46
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 85
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 39
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 46
 </td>
 </tr>
@@ -940,74 +1086,100 @@ Observations
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:left; padding-top:0.1cm; padding-bottom:0.1cm;">
 R<sup>2</sup> / R<sup>2</sup> adjusted
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.305 / 0.261
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.163 / 0.110
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.272 / 0.209
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.156 / 0.095
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.166 / 0.114
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
 0.214 / 0.147
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.143 / 0.081
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.138 / 0.077
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.052 / -0.008
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.297 / 0.252
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.271 / 0.209
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.265 / 0.202
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.028 / -0.041
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.164 / 0.104
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.050 / -0.011
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.267 / 0.205
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.049 / -0.019
 </td>
 </tr>
 <tr>
-<td colspan="10" style="font-style:italic; border-top:double black; text-align:right;">
+<td colspan="19" style="font-style:italic; border-top:double black; text-align:right;">
 <ul>
 <li>p&lt;0.05   ** p&lt;0.01   *** p&lt;0.001
 </td>
 </tr></li>
 </ul>
 </table>
-<pre class="r"><code>tab_model(cur_results, show.se = F, show.ci = F, p.style = &quot;stars&quot;, p.threshold = c(0.05, 0.01, 0.001), dv.labels = c(&quot;Pooled&quot;,&quot;TG&quot;,&quot;OG&quot;,&quot;Pooled&quot;,&quot;TG&quot;,&quot;OG&quot;,&quot;Pooled&quot;,&quot;TG&quot;,&quot;OG&quot;), file = here::here(&quot;results&quot;, &quot;Reg_Table_Cur.doc&quot;))</code></pre>
+<pre class="r"><code>tab_model(cur_results, show.se = T, show.ci = F, p.style = &quot;stars&quot;, p.threshold = c(0.05, 0.01, 0.001), dv.labels = dv_labels, file = here::here(&quot;results&quot;, &quot;Reg_Table_Cur.doc&quot;))</code></pre>
+<pre><code>## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.</code></pre>
 <table style="border-collapse:collapse; border:none;">
 <tr>
 <th style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm;  text-align:left; ">
  
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Pooled
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Directional Pooled
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-TG
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Directional TG
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-OG
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Directional OG
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Pooled
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Exact Pooled
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-TG
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Exact TG
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-OG
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Exact OG
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Pooled
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Error Pooled
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-TG
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Error TG
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-OG
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Error OG
 </th>
 </tr>
 <tr>
@@ -1018,28 +1190,55 @@ Predictors
 Estimates
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  ">
-Estimates
+std. Error
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  ">
 Estimates
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  ">
-Estimates
+std. Error
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  ">
 Estimates
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  col7">
-Estimates
+std. Error
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  col8">
 Estimates
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  col9">
-Estimates
+std. Error
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  0">
 Estimates
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  1">
+std. Error
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  2">
+Estimates
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  3">
+std. Error
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  4">
+Estimates
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  5">
+std. Error
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  6">
+Estimates
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  7">
+std. Error
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  8">
+Estimates
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  9">
+std. Error
 </td>
 </tr>
 <tr>
@@ -1047,31 +1246,58 @@ Estimates
 (Intercept)
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.53 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.75 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.56 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.93 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.02
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.98 <sup>***</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.01
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.93 <sup>***</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
-0.02 <sup>***</sup>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+0.03
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
+0.56 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.05
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
+0.76 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+0.07
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
+0.58 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+0.07
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  4">
+0.03 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  5">
+0.01
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 6">
 0.01 <sup>**</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 7">
+0.00
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 8">
 0.02 <sup>*</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 9">
+0.01
 </td>
 </tr>
 <tr>
@@ -1079,31 +1305,58 @@ Estimates
 stata
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.08 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.12 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.04 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.01 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.03
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.00 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.02
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.01 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+0.04
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
--0.00 <sup></sup>
+0.08 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.07
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
+0.11 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+0.08
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
+0.04 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+0.08
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  4">
+0.00 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  5">
+0.01
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 6">
 -0.01 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 7">
+0.01
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 8">
 0.01 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 9">
+0.01
 </td>
 </tr>
 <tr>
@@ -1111,63 +1364,117 @@ stata
 stat skill
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.02 <sup></sup>
+-0.01 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.03 <sup></sup>
+0.01
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.01 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.01 <sup></sup>
+0.00
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.01 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
--0.01 <sup></sup>
+0.01
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
+-0.02 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.02
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
+-0.03 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+0.02
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
+-0.01 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+0.03
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  4">
 0.00 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  5">
+0.00
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 6">
 0.00 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 7">
+0.00
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 8">
 0.00 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 9">
+0.00
 </td>
 </tr>
 <tr>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:left; ">
 difficult
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.13 <sup>**</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.10 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.15 <sup>**</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.06 <sup>***</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.02
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.00 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.01
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.09 <sup>***</sup>
 </td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+0.02
+</td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
+-0.13 <sup>**</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.04
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
+-0.09 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+0.07
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
+-0.16 <sup>**</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+0.05
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  4">
 0.02 <sup>***</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  5">
+0.00
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 6">
 0.00 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
-0.03 <sup>***</sup>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 7">
+0.00
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 8">
+0.04 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 9">
+0.01
 </td>
 </tr>
 <tr>
@@ -1175,14 +1482,14 @@ difficult
 degree soc
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.01 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.00 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.03
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 </td>
@@ -1191,9 +1498,30 @@ degree soc
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
 -0.00 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.06
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  4">
+-0.00 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  5">
+0.01
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 6">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 7">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 8">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 9">
 </td>
 </tr>
 <tr>
@@ -1201,56 +1529,77 @@ degree soc
 exp
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.24 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.04 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.02
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
--0.01 <sup>*</sup>
+0.22 <sup>***</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.05
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  4">
+-0.02 <sup>*</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  5">
+0.01
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 6">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 7">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 8">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 9">
 </td>
 </tr>
 <tr>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:left; padding-top:0.1cm; padding-bottom:0.1cm; border-top:1px solid;">
 Observations
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 85
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 39
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 46
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 85
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 39
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 46
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 85
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 39
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 46
 </td>
 </tr>
@@ -1258,74 +1607,100 @@ Observations
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:left; padding-top:0.1cm; padding-bottom:0.1cm;">
 R<sup>2</sup> / R<sup>2</sup> adjusted
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.334 / 0.292
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.142 / 0.069
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.221 / 0.165
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
 0.232 / 0.183
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
 0.048 / -0.034
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
 0.293 / 0.242
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.313 / 0.269
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.326 / 0.283
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.101 / 0.024
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.126 / 0.051
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.372 / 0.327
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.248 / 0.194
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.313 / 0.270
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.096 / 0.018
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.378 / 0.333
 </td>
 </tr>
 <tr>
-<td colspan="10" style="font-style:italic; border-top:double black; text-align:right;">
+<td colspan="19" style="font-style:italic; border-top:double black; text-align:right;">
 <ul>
 <li>p&lt;0.05   ** p&lt;0.01   *** p&lt;0.001
 </td>
 </tr></li>
 </ul>
 </table>
-<pre class="r"><code>tab_model(trim_results, show.se = F, show.ci = F, p.style = &quot;stars&quot;, p.threshold = c(0.05, 0.01, 0.001), dv.labels = c(&quot;Pooled&quot;,&quot;TG&quot;,&quot;OG&quot;,&quot;Pooled&quot;,&quot;TG&quot;,&quot;OG&quot;,&quot;Pooled&quot;,&quot;TG&quot;,&quot;OG&quot;), file = here::here(&quot;results&quot;, &quot;Reg_Table_Trim.doc&quot;))</code></pre>
+<pre class="r"><code>tab_model(trim_results, show.se = T, show.ci = F, p.style = &quot;stars&quot;, p.threshold = c(0.05, 0.01, 0.001), dv.labels = dv_labels, file = here::here(&quot;results&quot;, &quot;Reg_Table_Trim.doc&quot;))</code></pre>
+<pre><code>## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.</code></pre>
 <table style="border-collapse:collapse; border:none;">
 <tr>
 <th style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm;  text-align:left; ">
  
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Pooled
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Directional Pooled
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-TG
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Directional TG
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-OG
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Directional OG
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Pooled
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Exact Pooled
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-TG
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Exact TG
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-OG
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Exact OG
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Pooled
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Error Pooled
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-TG
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Error TG
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-OG
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Error OG
 </th>
 </tr>
 <tr>
@@ -1336,28 +1711,55 @@ Predictors
 Estimates
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  ">
-Estimates
+std. Error
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  ">
 Estimates
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  ">
-Estimates
+std. Error
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  ">
 Estimates
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  col7">
-Estimates
+std. Error
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  col8">
 Estimates
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  col9">
-Estimates
+std. Error
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  0">
 Estimates
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  1">
+std. Error
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  2">
+Estimates
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  3">
+std. Error
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  4">
+Estimates
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  5">
+std. Error
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  6">
+Estimates
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  7">
+std. Error
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  8">
+Estimates
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  9">
+std. Error
 </td>
 </tr>
 <tr>
@@ -1365,31 +1767,58 @@ Estimates
 (Intercept)
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.46 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.63 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.51 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.92 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.03
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.91 <sup>***</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.03
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.95 <sup>***</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
-0.09 <sup>*</sup>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+0.04
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
+0.48 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.07
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
+0.63 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+0.08
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
+0.53 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+0.08
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  4">
+0.45 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  5">
+0.24
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 6">
 0.03 <sup>***</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
-0.10 <sup></sup>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 7">
+0.01
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 8">
+0.56 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 9">
+0.38
 </td>
 </tr>
 <tr>
@@ -1397,31 +1826,58 @@ Estimates
 stata
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.13 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.22 <sup>*</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.01 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.03 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.03
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.08 <sup>*</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.03
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.04 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+0.05
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
--0.03 <sup></sup>
+0.13 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.08
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
+0.22 <sup>*</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+0.10
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
+-0.01 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+0.10
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  4">
+-0.19 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  5">
+0.29
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 6">
 -0.02 <sup>*</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
--0.04 <sup></sup>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 7">
+0.01
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 8">
+-0.33 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 9">
+0.48
 </td>
 </tr>
 <tr>
@@ -1429,31 +1885,58 @@ stata
 stat skill
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.03 <sup></sup>
+-0.01 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.06 <sup>*</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.00 <sup></sup>
+0.01
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.01 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.01
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.01 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
--0.01 <sup></sup>
+0.02
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
--0.01 <sup></sup>
+-0.03 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
-0.00 <sup>*</sup>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.02
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
--0.02 <sup></sup>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
+-0.06 <sup>*</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+0.03
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
+-0.00 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+0.03
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  4">
+-0.07 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  5">
+0.07
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 6">
+0.00 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 7">
+0.00
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 8">
+-0.14 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 9">
+0.15
 </td>
 </tr>
 <tr>
@@ -1461,31 +1944,58 @@ stat skill
 difficult
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.13 <sup>**</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.17 <sup>*</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.11 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.05 <sup>*</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.02
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.04 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.03
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.05 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
--0.01 <sup></sup>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+0.03
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
+-0.13 <sup>**</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.05
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
+-0.16 <sup>*</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+0.08
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
+-0.12 <sup>*</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+0.06
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  4">
+-0.20 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  5">
+0.17
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 6">
 0.01 <sup>*</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
--0.03 <sup></sup>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 7">
+0.01
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 8">
+-0.34 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 9">
+0.29
 </td>
 </tr>
 <tr>
@@ -1493,25 +2003,46 @@ difficult
 degree soc
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.06 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.03 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.03
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
-0.01 <sup></sup>
+-0.07 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.07
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  4">
+0.03 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  5">
+0.27
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 6">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 7">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 8">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 9">
 </td>
 </tr>
 <tr>
@@ -1519,56 +2050,77 @@ degree soc
 exp
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.27 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.04 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.03
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
--0.06 <sup></sup>
+0.25 <sup>***</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.07
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  4">
+-0.34 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  5">
+0.24
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 6">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 7">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 8">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 9">
 </td>
 </tr>
 <tr>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:left; padding-top:0.1cm; padding-bottom:0.1cm; border-top:1px solid;">
 Observations
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 81
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 37
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 44
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 81
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 37
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 44
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 81
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 37
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 44
 </td>
 </tr>
@@ -1576,36 +2128,36 @@ Observations
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:left; padding-top:0.1cm; padding-bottom:0.1cm;">
 R<sup>2</sup> / R<sup>2</sup> adjusted
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.298 / 0.252
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.105 / 0.045
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.271 / 0.205
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.104 / 0.037
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.107 / 0.048
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
 0.242 / 0.173
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.072 / 0.002
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.069 / -0.001
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.048 / -0.015
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.290 / 0.243
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.294 / 0.229
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.267 / 0.200
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.029 / -0.044
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.110 / 0.043
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.050 / -0.014
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.293 / 0.229
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
+0.049 / -0.022
 </td>
 </tr>
 <tr>
-<td colspan="10" style="font-style:italic; border-top:double black; text-align:right;">
+<td colspan="19" style="font-style:italic; border-top:double black; text-align:right;">
 <ul>
 <li>p&lt;0.05   ** p&lt;0.01   *** p&lt;0.001
 </td>
@@ -1615,11 +2167,46 @@ R<sup>2</sup> / R<sup>2</sup> adjusted
 <p>Printed here in workflow</p>
 <div id="original" class="section level4">
 <h4>Original</h4>
-<pre class="r"><code>tab_model(orig_results, show.se = F, show.ci = F, p.style = &quot;stars&quot;, p.threshold = c(0.05, 0.01, 0.001), dv.labels = c(&quot;Exact Pooled&quot;,&quot;Exact TG&quot;,&quot;Exact OG&quot;,&quot;Verif Pooled&quot;,&quot;Verif TG&quot;,&quot;Verif OG&quot;,&quot;Error Pooled&quot;,&quot;Error TG&quot;,&quot;Error OG&quot;))</code></pre>
+<pre class="r"><code>tab_model(orig_results, show.se = F, show.ci = F, p.style = &quot;stars&quot;, p.threshold = c(0.05, 0.01, 0.001), dv.labels = dv_labels)</code></pre>
+<pre><code>## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.</code></pre>
 <table style="border-collapse:collapse; border:none;">
 <tr>
 <th style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm;  text-align:left; ">
  
+</th>
+<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Directional Pooled
+</th>
+<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Directional TG
+</th>
+<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Directional OG
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
 Exact Pooled
@@ -1629,15 +2216,6 @@ Exact TG
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
 Exact OG
-</th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Verif Pooled
-</th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Verif TG
-</th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Verif OG
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
 Error Pooled
@@ -1686,31 +2264,31 @@ Estimates
 (Intercept)
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.43 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.59 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.49 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.89 <sup>***</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.91 <sup>***</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.91 <sup>***</sup>
 </td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.45 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.60 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+0.51 <sup>***</sup>
+</td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
-0.09 <sup>**</sup>
+0.44 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
 0.03 <sup>***</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
-0.10 <sup></sup>
+0.56 <sup></sup>
 </td>
 </tr>
 <tr>
@@ -1718,31 +2296,31 @@ Estimates
 stata
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.14 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.24 <sup>*</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.01 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.04 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.07 <sup>*</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.01 <sup></sup>
 </td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.14 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.24 <sup>*</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+0.01 <sup></sup>
+</td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
--0.03 <sup></sup>
+-0.19 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
 -0.02 <sup>*</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
--0.04 <sup></sup>
+-0.33 <sup></sup>
 </td>
 </tr>
 <tr>
@@ -1750,31 +2328,31 @@ stata
 stat skill
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.03 <sup></sup>
+-0.01 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.06 <sup>*</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.00 <sup></sup>
+-0.02 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.01 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.02 <sup></sup>
+-0.03 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+-0.06 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
 -0.00 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
--0.01 <sup></sup>
+-0.07 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
-0.00 <sup>*</sup>
+0.00 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
--0.02 <sup></sup>
+-0.14 <sup></sup>
 </td>
 </tr>
 <tr>
@@ -1782,31 +2360,31 @@ stat skill
 difficult
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.14 <sup>**</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.17 <sup>*</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.13 <sup>*</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.06 <sup>**</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.04 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.08 <sup>*</sup>
 </td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+-0.14 <sup>**</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+-0.16 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+-0.14 <sup>*</sup>
+</td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
--0.01 <sup></sup>
+-0.20 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
 0.01 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
--0.02 <sup></sup>
+-0.34 <sup></sup>
 </td>
 </tr>
 <tr>
@@ -1814,21 +2392,21 @@ difficult
 degree soc
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.03 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.02 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+-0.05 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
-0.01 <sup></sup>
+0.03 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
 </td>
@@ -1840,21 +2418,21 @@ degree soc
 exp
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.25 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.05 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.24 <sup>***</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
--0.06 <sup></sup>
+-0.34 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
 </td>
@@ -1898,31 +2476,31 @@ Observations
 R<sup>2</sup> / R<sup>2</sup> adjusted
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.305 / 0.261
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.272 / 0.209
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.156 / 0.095
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.166 / 0.114
+0.163 / 0.110
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
 0.214 / 0.147
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.143 / 0.081
+0.138 / 0.077
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.052 / -0.008
+0.297 / 0.252
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.271 / 0.209
+0.265 / 0.202
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.028 / -0.041
+0.164 / 0.104
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
+0.050 / -0.011
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
+0.267 / 0.205
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
+0.049 / -0.019
 </td>
 </tr>
 <tr>
@@ -1936,11 +2514,46 @@ R<sup>2</sup> / R<sup>2</sup> adjusted
 </div>
 <div id="curated" class="section level4">
 <h4>Curated</h4>
-<pre class="r"><code>tab_model(cur_results, show.se = F, show.ci = F, p.style = &quot;stars&quot;, p.threshold = c(0.05, 0.01, 0.001), dv.labels = c(&quot;Exact Pooled&quot;,&quot;Exact TG&quot;,&quot;Exact OG&quot;,&quot;Verif Pooled&quot;,&quot;Verif TG&quot;,&quot;Verif OG&quot;,&quot;Error Pooled&quot;,&quot;Error TG&quot;,&quot;Error OG&quot;))</code></pre>
+<pre class="r"><code>tab_model(cur_results, show.se = F, show.ci = F, p.style = &quot;stars&quot;, p.threshold = c(0.05, 0.01, 0.001), dv.labels = dv_labels)</code></pre>
+<pre><code>## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.</code></pre>
 <table style="border-collapse:collapse; border:none;">
 <tr>
 <th style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm;  text-align:left; ">
  
+</th>
+<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Directional Pooled
+</th>
+<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Directional TG
+</th>
+<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Directional OG
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
 Exact Pooled
@@ -1950,15 +2563,6 @@ Exact TG
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
 Exact OG
-</th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Verif Pooled
-</th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Verif TG
-</th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Verif OG
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
 Error Pooled
@@ -2007,25 +2611,25 @@ Estimates
 (Intercept)
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.53 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.75 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.56 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.93 <sup>***</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.98 <sup>***</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.93 <sup>***</sup>
 </td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.56 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.76 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+0.58 <sup>***</sup>
+</td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
-0.02 <sup>***</sup>
+0.03 <sup>***</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
 0.01 <sup>**</sup>
@@ -2039,25 +2643,25 @@ Estimates
 stata
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.08 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.12 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.04 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.01 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.00 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.01 <sup></sup>
 </td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.08 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.11 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+0.04 <sup></sup>
+</td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
--0.00 <sup></sup>
+0.00 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
 -0.01 <sup></sup>
@@ -2071,19 +2675,19 @@ stata
 stat skill
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+-0.01 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+-0.01 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+-0.01 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.02 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.03 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.01 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.01 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.01 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
 -0.01 <sup></sup>
@@ -2103,22 +2707,22 @@ stat skill
 difficult
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.13 <sup>**</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.10 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.15 <sup>**</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.06 <sup>***</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.00 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.09 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+-0.13 <sup>**</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+-0.09 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+-0.16 <sup>**</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
 0.02 <sup>***</sup>
@@ -2127,7 +2731,7 @@ difficult
 0.00 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
-0.03 <sup>***</sup>
+0.04 <sup>***</sup>
 </td>
 </tr>
 <tr>
@@ -2135,7 +2739,7 @@ difficult
 degree soc
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.01 <sup></sup>
+-0.00 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 </td>
@@ -2161,21 +2765,21 @@ degree soc
 exp
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.24 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.04 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.22 <sup>***</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
--0.01 <sup>*</sup>
+-0.02 <sup>*</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
 </td>
@@ -2219,15 +2823,6 @@ Observations
 R<sup>2</sup> / R<sup>2</sup> adjusted
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.334 / 0.292
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.142 / 0.069
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.221 / 0.165
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
 0.232 / 0.183
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
@@ -2237,13 +2832,22 @@ R<sup>2</sup> / R<sup>2</sup> adjusted
 0.293 / 0.242
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.313 / 0.269
+0.326 / 0.283
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.101 / 0.024
+0.126 / 0.051
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.372 / 0.327
+0.248 / 0.194
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
+0.313 / 0.270
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
+0.096 / 0.018
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
+0.378 / 0.333
 </td>
 </tr>
 <tr>
@@ -2257,38 +2861,64 @@ R<sup>2</sup> / R<sup>2</sup> adjusted
 </div>
 <div id="trimmed" class="section level4">
 <h4>Trimmed</h4>
-<pre class="r"><code>tab_model(trim_results, show.se = F, show.ci = F, p.style = &quot;stars&quot;, p.threshold = c(0.05, 0.01, 0.001), dv.labels = c(&quot;Pooled&quot;,&quot;TG&quot;,&quot;OG&quot;,&quot;Pooled&quot;,&quot;TG&quot;,&quot;OG&quot;,&quot;Pooled&quot;,&quot;TG&quot;,&quot;OG&quot;))</code></pre>
+<pre class="r"><code>tab_model(trim_results, show.se = F, show.ci = F, p.style = &quot;stars&quot;, p.threshold = c(0.05, 0.01, 0.001), dv.labels = dv_labels)</code></pre>
+<pre><code>## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.</code></pre>
 <table style="border-collapse:collapse; border:none;">
 <tr>
 <th style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm;  text-align:left; ">
  
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Pooled
+Directional Pooled
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-TG
+Directional TG
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-OG
+Directional OG
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Pooled
+Exact Pooled
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-TG
+Exact TG
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-OG
+Exact OG
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Pooled
+Error Pooled
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-TG
+Error TG
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-OG
+Error OG
 </th>
 </tr>
 <tr>
@@ -2328,31 +2958,31 @@ Estimates
 (Intercept)
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.46 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.63 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.51 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.92 <sup>***</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.91 <sup>***</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.95 <sup>***</sup>
 </td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.48 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.63 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+0.53 <sup>***</sup>
+</td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
-0.09 <sup>*</sup>
+0.45 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
 0.03 <sup>***</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
-0.10 <sup></sup>
+0.56 <sup></sup>
 </td>
 </tr>
 <tr>
@@ -2360,31 +2990,31 @@ Estimates
 stata
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.13 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.22 <sup>*</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.01 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.03 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.08 <sup>*</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.04 <sup></sup>
 </td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.13 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.22 <sup>*</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+-0.01 <sup></sup>
+</td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
--0.03 <sup></sup>
+-0.19 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
 -0.02 <sup>*</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
--0.04 <sup></sup>
+-0.33 <sup></sup>
 </td>
 </tr>
 <tr>
@@ -2392,31 +3022,31 @@ stata
 stat skill
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+-0.01 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+-0.01 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+-0.01 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.03 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.06 <sup>*</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.00 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.01 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.01 <sup></sup>
-</td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
--0.01 <sup></sup>
+-0.00 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
--0.01 <sup></sup>
+-0.07 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
-0.00 <sup>*</sup>
+0.00 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
--0.02 <sup></sup>
+-0.14 <sup></sup>
 </td>
 </tr>
 <tr>
@@ -2424,31 +3054,31 @@ stat skill
 difficult
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.13 <sup>**</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.17 <sup>*</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.11 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.05 <sup>*</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.04 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.05 <sup></sup>
 </td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+-0.13 <sup>**</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+-0.16 <sup>*</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+-0.12 <sup>*</sup>
+</td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
--0.01 <sup></sup>
+-0.20 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
 0.01 <sup>*</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn9 0">
--0.03 <sup></sup>
+-0.34 <sup></sup>
 </td>
 </tr>
 <tr>
@@ -2456,21 +3086,21 @@ difficult
 degree soc
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.06 <sup></sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.03 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+-0.07 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
-0.01 <sup></sup>
+0.03 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
 </td>
@@ -2482,21 +3112,21 @@ degree soc
 exp
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-0.27 <sup>***</sup>
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.04 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.25 <sup>***</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
--0.06 <sup></sup>
+-0.34 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center; modelcolumn8 col9">
 </td>
@@ -2540,31 +3170,31 @@ Observations
 R<sup>2</sup> / R<sup>2</sup> adjusted
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.298 / 0.252
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.271 / 0.205
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.104 / 0.037
-</td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.107 / 0.048
+0.105 / 0.045
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
 0.242 / 0.173
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.072 / 0.002
+0.069 / -0.001
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.048 / -0.015
+0.290 / 0.243
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.294 / 0.229
+0.267 / 0.200
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.029 / -0.044
+0.110 / 0.043
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
+0.050 / -0.014
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
+0.293 / 0.229
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
+0.049 / -0.022
 </td>
 </tr>
 <tr>
@@ -2588,12 +3218,12 @@ we do a similar subset where cases are kept with at least one instance
 of Procedural and Mistake-Procedural (=1) with those having any Mistake
 dropped.</p>
 <pre class="r"><code># set up data
-cri_team_mistake &lt;- cri_team %&gt;%
+cri_team_mistake &lt;- cri_team_cur %&gt;%
   mutate(Mistake_DV = ifelse(Mistake == 1 | Mistake_Procedural == 1, 1, 0),
          drop = ifelse(Mistake_DV != 1 &amp; Procedural == 1, 0, 1)) %&gt;%
   subset(drop == 1)
 
-cri_team_proc &lt;- cri_team %&gt;%
+cri_team_proc &lt;- cri_team_cur %&gt;%
   mutate(Procedural_DV = ifelse(Procedural == 1 | Mistake_Procedural == 1, 1, 0),
          drop = ifelse(Procedural_DV !=1 &amp; Mistake == 1, 0, 1)) %&gt;%
   subset(drop == 1)
@@ -2611,22 +3241,22 @@ PRO_3 &lt;- lm(Procedural_DV ~ stata + stat_skill + difficult, data = subset(cri
  
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Mistake_DV
+Dependent variable
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Mistake_DV
+Dependent variable
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Mistake_DV
+Dependent variable
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Procedural_DV
+Dependent variable
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Procedural_DV
+Dependent variable
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Procedural_DV
+Dependent variable
 </th>
 </tr>
 <tr>
@@ -2817,29 +3447,29 @@ R<sup>2</sup> / R<sup>2</sup> adjusted
 </tr></li>
 </ul>
 </table>
-<pre class="r"><code>tab_model(MIS_1, MIS_2, MIS_3, PRO_1, PRO_2, PRO_3, show.se = F, show.ci = F, p.style = &quot;stars&quot;, p.threshold = c(0.05, 0.01, 0.001), file = here::here(&quot;results&quot;, &quot;Reg_Table_Cats.doc&quot;))</code></pre>
+<pre class="r"><code>tab_model(MIS_1, MIS_2, MIS_3, PRO_1, PRO_2, PRO_3, show.se = T, show.ci = F, p.style = &quot;stars&quot;, p.threshold = c(0.05, 0.01, 0.001), file = here::here(&quot;results&quot;, &quot;Reg_Table_Cats.doc&quot;))</code></pre>
 <table style="border-collapse:collapse; border:none;">
 <tr>
 <th style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm;  text-align:left; ">
  
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Mistake_DV
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Dependent variable
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Mistake_DV
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Dependent variable
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Mistake_DV
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Dependent variable
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Procedural_DV
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Dependent variable
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Procedural_DV
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Dependent variable
 </th>
-<th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Procedural_DV
+<th colspan="2" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
+Dependent variable
 </th>
 </tr>
 <tr>
@@ -2850,19 +3480,37 @@ Predictors
 Estimates
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  ">
-Estimates
+std. Error
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  ">
 Estimates
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  ">
-Estimates
+std. Error
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  ">
 Estimates
 </td>
 <td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  col7">
+std. Error
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  col8">
 Estimates
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  col9">
+std. Error
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  0">
+Estimates
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  1">
+std. Error
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  2">
+Estimates
+</td>
+<td style=" text-align:center; border-bottom:1px solid; font-style:italic; font-weight:normal;  3">
+std. Error
 </td>
 </tr>
 <tr>
@@ -2873,19 +3521,37 @@ Estimates
 0.67 <sup>***</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.10
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.51 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.11
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.58 <sup>***</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+0.14
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
 0.63 <sup>***</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.10
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
 0.42 <sup>***</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+0.09
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
 0.51 <sup>**</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+0.15
 </td>
 </tr>
 <tr>
@@ -2896,19 +3562,37 @@ stata
 -0.14 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.11
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.31 <sup>*</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.13
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.01 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+0.18
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
 -0.07 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.11
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
 -0.29 <sup>**</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+0.10
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
 0.13 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+0.20
 </td>
 </tr>
 <tr>
@@ -2919,19 +3603,37 @@ stat skill
 0.05 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.03
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.10 <sup>**</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.04
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 -0.02 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+0.05
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
 0.05 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.03
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
 0.10 <sup>***</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+0.03
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
 -0.01 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+0.06
 </td>
 </tr>
 <tr>
@@ -2942,19 +3644,37 @@ difficult
 0.20 <sup>**</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.07
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.28 <sup>**</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.10
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 0.16 <sup></sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+0.10
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
 0.22 <sup>**</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.08
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
 0.35 <sup>***</sup>
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+0.08
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
 0.21 <sup></sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
+0.12
 </td>
 </tr>
 <tr>
@@ -2965,37 +3685,51 @@ exp
 -0.29 <sup>**</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
+0.10
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.38 <sup>***</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col8">
+-0.38 <sup>***</sup>
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col9">
+0.10
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  2">
+</td>
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  3">
 </td>
 </tr>
 <tr>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:left; padding-top:0.1cm; padding-bottom:0.1cm; border-top:1px solid;">
 Observations
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 77
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 38
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 39
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 72
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 34
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left; border-top:1px solid;" colspan="2">
 38
 </td>
 </tr>
@@ -3003,27 +3737,27 @@ Observations
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:left; padding-top:0.1cm; padding-bottom:0.1cm;">
 R<sup>2</sup> / R<sup>2</sup> adjusted
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
 0.240 / 0.198
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
 0.366 / 0.310
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
 0.102 / 0.026
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
 0.291 / 0.249
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
 0.543 / 0.497
 </td>
-<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
+<td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
 0.086 / 0.006
 </td>
 </tr>
 <tr>
-<td colspan="7" style="font-style:italic; border-top:double black; text-align:right;">
+<td colspan="13" style="font-style:italic; border-top:double black; text-align:right;">
 <ul>
 <li>p&lt;0.05   ** p&lt;0.01   *** p&lt;0.001
 </td>
@@ -3046,25 +3780,39 @@ PRO_3L &lt;- glm(Procedural_DV ~ stata + stat_skill + difficult, data = subset(c
 This seems to cause convergence problems when specifying a binomial
 function. So this is left out of the regression table.</p>
 <pre class="r"><code>tab_model(MIS_1L, MIS_2L, MIS_3L, PRO_1L, PRO_3L, show.se = F, show.ci = F, p.style = &quot;stars&quot;, p.threshold = c(0.05, 0.01, 0.001))</code></pre>
+<pre><code>## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.
+
+## Warning: Could not recover model data from environment. Please make sure your data is available in your workspace.
+##   Trying to retrieve data from the model frame now.</code></pre>
 <table style="border-collapse:collapse; border:none;">
 <tr>
 <th style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm;  text-align:left; ">
  
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Mistake_DV
+Dependent variable
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Mistake_DV
+Dependent variable
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Mistake_DV
+Dependent variable
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Procedural_DV
+Dependent variable
 </th>
 <th colspan="1" style="border-top: double; text-align:center; font-style:normal; font-weight:bold; padding:0.2cm; ">
-Procedural_DV
+Dependent variable
 </th>
 </tr>
 <tr>
@@ -3235,11 +3983,14 @@ R<sup>2</sup> Tjur
 </div>
 <div id="test-of-teams-with-0.0-error" class="section level4">
 <h4>Test # of Teams with 0.0 Error</h4>
-<pre class="r"><code>unique(cri_team$u_teamid[cri_team$dev_m == 0])</code></pre>
+<pre class="r"><code>unique(cri_team_orig$u_teamid[cri_team_orig$dev_m == 0])</code></pre>
 <pre><code>##  [1]  2  3  9 15 29 36 38 40 47 63 70 71 78 82</code></pre>
 <p>They are all in the TG</p>
-<pre class="r"><code>unique(cri_team$u_teamid[cri_team$dev_m == 0 &amp; cri_team$exp == 1])</code></pre>
+<pre class="r"><code>unique(cri_team_orig$u_teamid[cri_team_orig$dev_m == 0 &amp; cri_team_orig$exp == 1])</code></pre>
 <pre><code>##  [1]  2  3  9 15 29 36 38 40 47 63 70 71 78 82</code></pre>
+<p>They are all in the TG</p>
+<pre class="r"><code>unique(cri_team_orig$u_teamid[cri_team_orig$dev_m == 0 &amp; cri_team_orig$exp == 1 &amp; cri_team_orig$stata == 1])</code></pre>
+<pre><code>##  [1]  2  9 15 36 38 40 63 71 78 82</code></pre>
 </div>
 </div>
 </div>
@@ -3247,74 +3998,45 @@ R<sup>2</sup> Tjur
 <h2>Save Image</h2>
 <pre class="r"><code>rm(MIS_1, MIS_2, MIS_3, M_1, M_1_OG, M_1_aTG, M_2, M_2_OG, M_2_aTG, M_3, M_3_OG, M_3_aTG, T_1, T_1_OG, T_1_aTG, T_2, T_2_OG, T_2_aTG, T_3, T_3_OG, T_3_aTG, O_1, O_1_OG, O_1_aTG, O_2, O_2_OG, O_2_aTG, O_3, O_3_OG, O_3_aTG, PRO_1, PRO_2, PRO_3, MIS_1L, MIS_2L, MIS_3L, PRO_1L, PRO_2L, PRO_3L)
 
-save.image(file = here::here(&quot;data&quot;,&quot;data_figs.Rdata&quot;))</code></pre>
+save(list = ls(all.names = TRUE), file = here::here(&quot;data&quot;,&quot;data_figs.Rdata&quot;))</code></pre>
 </div>
 <div id="colophon" class="section level2">
 <h2>Colophon</h2>
 <pre class="r"><code>sessionInfo()</code></pre>
-<pre><code>## R version 4.4.1 (2024-06-14 ucrt)
-## Platform: x86_64-w64-mingw32/x64
-## Running under: Windows 11 x64 (build 22631)
+<pre><code>## R version 4.2.2 (2022-10-31 ucrt)
+## Platform: x86_64-w64-mingw32/x64 (64-bit)
+## Running under: Windows 10 x64 (build 26200)
 ## 
 ## Matrix products: default
 ## 
-## 
 ## locale:
-## [1] LC_COLLATE=English_United States.utf8 
-## [2] LC_CTYPE=English_United States.utf8   
-## [3] LC_MONETARY=English_United States.utf8
-## [4] LC_NUMERIC=C                          
-## [5] LC_TIME=English_United States.utf8    
-## 
-## time zone: Europe/Berlin
-## tzcode source: internal
+## [1] LC_COLLATE=English_United States.utf8  LC_CTYPE=English_United States.utf8    LC_MONETARY=English_United States.utf8
+## [4] LC_NUMERIC=C                           LC_TIME=English_United States.utf8    
 ## 
 ## attached base packages:
-## [1] stats     graphics  grDevices utils     datasets  methods   base     
+## [1] stats     graphics  grDevices datasets  utils     methods   base     
 ## 
 ## other attached packages:
-##  [1] specr_1.0.0      ggtext_0.1.2     see_0.9.0        lavaanPlot_0.8.1
-##  [5] lavaan_0.6-18    rvest_1.0.4      sjlabelled_1.2.0 sjmisc_2.8.10   
-##  [9] sjPlot_2.8.16    jtools_2.3.0     lme4_1.1-35.5    Matrix_1.7-0    
-## [13] ggpubr_0.6.0     ggplot2_3.5.1    kableExtra_1.4.0 ragg_1.3.2      
-## [17] boot_1.3-30      knitr_1.48       readxl_1.4.3     tidyr_1.3.1     
-## [21] lattice_0.22-6   readr_2.1.5      dplyr_1.1.4      pacman_0.5.1    
+##  [1] specr_1.0.0        ggtext_0.1.2       see_0.7.4          rvest_1.0.3        sjlabelled_1.2.0   sjmisc_2.8.9       sjPlot_2.8.12     
+##  [8] jtools_2.2.1       lme4_1.1-31        Matrix_1.5-1       ggpubr_0.5.0       ggplot2_3.4.1      lavaanPlot_0.6.2   lavaan_0.6-13     
+## [15] kableExtra_1.3.4   ragg_1.2.5         boot_1.3-28        knitr_1.42         readxl_1.4.2       tidyr_1.3.0        lattice_0.20-45   
+## [22] readr_2.1.4        dplyr_1.1.1        readstata13_0.10.0 pacman_0.5.1      
 ## 
 ## loaded via a namespace (and not attached):
-##   [1] RColorBrewer_1.1-3  rstudioapi_0.16.0   jsonlite_1.8.8     
-##   [4] datawizard_0.13.0   magrittr_2.0.3      TH.data_1.1-2      
-##   [7] estimability_1.5.1  nloptr_2.1.1        rmarkdown_2.28     
-##  [10] vctrs_0.6.5         minqa_1.2.8         effectsize_0.8.9   
-##  [13] rstatix_0.7.2       htmltools_0.5.8.1   forcats_1.0.0      
-##  [16] broom_1.0.6         cellranger_1.1.0    sass_0.4.9         
-##  [19] parallelly_1.38.0   bslib_0.8.0         htmlwidgets_1.6.4  
-##  [22] sandwich_3.1-0      emmeans_1.10.4      zoo_1.8-12         
-##  [25] cachem_1.1.0        igraph_2.0.3        lifecycle_1.0.4    
-##  [28] pkgconfig_2.0.3     R6_2.5.1            fastmap_1.2.0      
-##  [31] future_1.34.0       digest_0.6.37       colorspace_2.1-1   
-##  [34] furrr_0.3.1         rprojroot_2.0.4     textshaping_0.4.0  
-##  [37] fansi_1.0.6         httr_1.4.7          abind_1.4-5        
-##  [40] compiler_4.4.1      here_1.0.1          withr_3.0.1        
-##  [43] pander_0.6.5        backports_1.5.0     carData_3.0-5      
-##  [46] performance_0.12.3  broom.mixed_0.2.9.5 ggsignif_0.6.4     
-##  [49] MASS_7.3-60.2       sjstats_0.19.0      tools_4.4.1        
-##  [52] pbivnorm_0.6.0      glue_1.7.0          quadprog_1.5-8     
-##  [55] DiagrammeR_1.0.11   nlme_3.1-164        gridtext_0.1.5     
-##  [58] grid_4.4.1          generics_0.1.3      gtable_0.3.5       
-##  [61] tzdb_0.4.0          hms_1.1.3           xml2_1.3.6         
-##  [64] car_3.1-2           utf8_1.2.4          pillar_1.9.0       
-##  [67] stringr_1.5.1       splines_4.4.1       survival_3.6-4     
-##  [70] tidyselect_1.2.1    svglite_2.1.3       stats4_4.4.1       
-##  [73] xfun_0.47           visNetwork_2.1.2    stringi_1.8.4      
-##  [76] yaml_2.3.10         evaluate_0.24.0     codetools_0.2-20   
-##  [79] tibble_3.2.1        cli_3.6.3           xtable_1.8-4       
-##  [82] parameters_0.22.2   systemfonts_1.1.0   munsell_0.5.1      
-##  [85] jquerylib_0.1.4     Rcpp_1.0.13         globals_0.16.3     
-##  [88] ggeffects_1.7.1     coda_0.19-4.1       parallel_4.4.1     
-##  [91] bayestestR_0.15.0   listenv_0.9.1       viridisLite_0.4.2  
-##  [94] mvtnorm_1.3-1       scales_1.3.0        insight_0.20.5     
-##  [97] purrr_1.0.2         rlang_1.1.4         cowplot_1.1.3      
-## [100] multcomp_1.4-26     mnormt_2.1.1</code></pre>
+##  [1] minqa_1.2.5        colorspace_2.1-0   ggsignif_0.6.4     rprojroot_2.0.3    estimability_1.4.1 parameters_0.20.1  gridtext_0.1.5    
+##  [8] rstudioapi_0.14    listenv_0.9.0      furrr_0.3.1        fansi_1.0.4        mvtnorm_1.1-3      xml2_1.3.3         codetools_0.2-18  
+## [15] splines_4.2.2      mnormt_2.1.1       cachem_1.0.7       jsonlite_1.8.4     nloptr_2.0.3       ggeffects_1.1.4    broom_1.0.4       
+## [22] effectsize_0.8.2   DiagrammeR_1.0.9   compiler_4.2.2     httr_1.4.5         sjstats_0.18.2     emmeans_1.8.5      backports_1.4.1   
+## [29] fastmap_1.1.1      cli_3.6.1          visNetwork_2.1.2   htmltools_0.5.5    tools_4.2.2        igraph_1.4.1       gtable_0.3.3      
+## [36] glue_1.6.2         Rcpp_1.0.10        carData_3.0-5      cellranger_1.1.0   jquerylib_0.1.4    vctrs_0.6.1        svglite_2.1.1     
+## [43] nlme_3.1-160       insight_0.19.1     xfun_0.38          stringr_1.5.0      globals_0.16.2     lifecycle_1.0.3    renv_0.17.2       
+## [50] rstatix_0.7.2      future_1.32.0      MASS_7.3-58.1      scales_1.2.1       hms_1.1.3          parallel_4.2.2     RColorBrewer_1.1-3
+## [57] yaml_2.3.7         pander_0.6.5       sass_0.4.5         stringi_1.7.12     bayestestR_0.13.0  rlang_1.1.0        pkgconfig_2.0.3   
+## [64] systemfonts_1.0.4  evaluate_0.20      purrr_1.0.1        htmlwidgets_1.6.2  cowplot_1.1.1      tidyselect_1.2.0   parallelly_1.35.0 
+## [71] here_1.0.1         magrittr_2.0.3     R6_2.5.1           generics_0.1.3     pillar_1.9.0       withr_2.5.0        datawizard_0.6.5  
+## [78] abind_1.4-5        tibble_3.2.1       performance_0.10.2 modelr_0.1.11      crayon_1.5.2       car_3.1-2          utf8_1.2.3        
+## [85] tzdb_0.3.0         rmarkdown_2.19     grid_4.2.2         pbivnorm_0.6.0     digest_0.6.31      webshot_0.5.4      textshaping_0.3.6 
+## [92] stats4_4.2.2       munsell_0.5.0      viridisLite_0.4.1  bslib_0.4.2</code></pre>
 </div>
 
 

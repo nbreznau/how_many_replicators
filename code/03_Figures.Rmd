@@ -8,16 +8,16 @@ NOTE: All previous files must be run first for this file to run in its entirety
 
 |Metric|Definition|Measure|
 |------|----------|---------|
-|*Direct Reproduction* (verif)| The direction of the regression coefficient is the same as the original & either within 0.05 absolute difference or the same significance at p<0.05 threshold|1=verified, 0=not|
-|*Exact Replication* (exact)|The value of the replication odd-ratio is identical to the second decimal place of the original|1=exact, 0=not|
-|*Replication Error* (deviance_abs)|The absolute deviation of the replicated odd-ratio from the original odds-ratio | continuous measure starting from exact (=0) and increasing in positive values to measure the error |
+|*Directional Reproduction* (verif)| The direction of the regression coefficient is the same as the original & either within 0.05 absolute difference or the same significance at p<0.05 threshold|1=verified, 0=not|
+|*Exact Replication* (exact)|The replicated odds ratio is within 1% of the original (0.01 on the symmetric ratio scale) |1=exact, 0=not|
+|*Replication Error* (deviance_abs)|The absolute deviation of the replicated odds ratio from the original, expressed as a symmetric ratio (capped at 7) | continuous measure starting from exact (=0) and increasing in positive values to measure the error |
 
 ```{r setup, warning = F, message = F}
 
 library(pacman)
 
 
-pacman::p_load("dplyr", "readr", "lattice", "tidyr", "readxl", "knitr", "boot", "ragg", "kableExtra", "ggpubr","lme4", "jtools","sjPlot", "sjmisc", "sjlabelled", "rvest", "lavaan", "lavaanPlot", "see", "ggtext", "specr", "ggtext","extrafont")
+pacman::p_load("dplyr", "readr", "lattice", "tidyr", "readxl", "knitr", "boot", "ragg", "kableExtra", "ggpubr","lme4", "jtools","sjPlot", "sjmisc", "sjlabelled", "rvest", "lavaan", "lavaanPlot", "see", "ggtext", "specr", "ggtext","extrafont", "ggridges")
 
 #font_import()
 loadfonts(device = "win")
@@ -74,7 +74,7 @@ First we need to map values of *x* for *n* trials (so that *x* is always at leas
 
 ### Map Probabilities
 
-```{r fig1_prep}
+```{r fig1_prep, warning = F}
 # calculate x for each value of n
 # use a simple 25 n by 25 x matrix
 
@@ -128,6 +128,13 @@ for (col in c("p_75","p_76","p_77","p_78","p_79","p_80","p_81","p_82","p_83","p_
 }
 
 fig1_plot$p <- seq(75,99)
+
+# trim deviance_abs at 0.25, for density plotting purposes
+cri_long <- cri_long %>%
+  mutate(deviance_abs1 = case_when(
+    deviance_abs >= 0.15 ~ 0.15,
+    .default = deviance_abs
+  ))
 
 ```
 
@@ -561,7 +568,7 @@ agg_png(filename = here::here("results", "Fig1a.png"), res = 72, height = 400, w
 fig2aN <- ggplot(data = fig2t[c(1,2,5,6),]) +
   geom_col(aes(y = result, x = c(2,3,5,6), fill = interaction(group, version)), size = 3) +
   coord_flip() +
-  geom_errorbar(aes(ymin = result-(2.58*se), ymax = result+(2.58*se), x = c(2,3,5,6),), color = "grey30", width = 0.5) +
+  geom_errorbar(aes(ymin = result-(1.96*se), ymax = result+(1.96*se), x = c(2,3,5,6),), color = "grey30", width = 0.5) +
   scale_x_reverse() +
   scale_fill_manual(values = f2colors3,
                     guide = guide_legend(reverse = TRUE)) +
@@ -580,14 +587,14 @@ fig2aN <- ggplot(data = fig2t[c(1,2,5,6),]) +
   coord_flip(xlim = c(6.5,1), ylim = c(-12,100),  clip = "on") +
   scale_x_reverse() +
   annotate("text", x = c(1.2,4.2), y = c(-12, -12), 
-           label = c("DIRECTIONAL REPRODUCTION", "EXACT REPLICATION (=< 0.01)"), 
+           label = c("DIRECTIONAL REPRODUCTION", "EXACT REPLICATION (within 1%)"), 
            hjust = 0, 
            size = 6, 
-           fontface = "italic",
+           fontface = "bold",
            family = "Times New Roman",
            color = "gray30") +
-  annotate("text", x = c(2,3,5,6), y = c(1, 1, 1, 1), 
-           label = c("Transparent Group (TG)", "Opaque Group (OG)", "TG", "OG"),
+  annotate("text", x = c(2,3), y = c(1, 1), 
+           label = c("Transparent Group (TG)", "Opaque Group (OG)"),
            hjust = 0, 
            family = "Times New Roman",
            size = 5) +
@@ -597,7 +604,7 @@ fig2aN <- ggplot(data = fig2t[c(1,2,5,6),]) +
         axis.ticks.y = element_blank(),
         axis.text.y = element_blank(),
         axis.text.x = element_text(size = 16),
-        axis.title.x = element_text(size = 16),
+        axis.title.x = element_text(size = 16, hjust = 0, vjust = -0.5),
         legend.title = element_blank(),
         legend.position = "none",
         plot.title = element_blank())
@@ -640,7 +647,7 @@ fig2bN <- ggplot(data = fig2bt[c(1,2,5,6),]) +
            label = c("DIRECTIONAL REP (95%+ of results)", "EXACT REPLICATION (95%+ of results)"), 
            hjust = 0, 
            size = 6, 
-           fontface = "italic", 
+           fontface = "bold", 
            family = "Times New Roman",
            color = "gray30") +
   annotate("text", x = c(2,3,5,6), y = c(1, 1, 1, 21), 
@@ -660,7 +667,7 @@ fig2bN <- ggplot(data = fig2bt[c(1,2,5,6),]) +
         axis.ticks.y = element_blank(),
         axis.text.y = element_blank(),
         axis.text.x = element_text(size = 16),
-        axis.title.x = element_text(size = 16),
+        axis.title.x = element_text(size = 16, hjust = 0, vjust = -0.5),
         legend.title = element_blank(),
         legend.position = "none",
         plot.title = element_blank())
@@ -671,45 +678,54 @@ dev.off()
 knitr::include_graphics(here::here("results", "Fig1b.png"))
 
 ```
+
 #### Deviance Raw Effect-Level
 
 ```{r fig2newc}
 f2colors32 <- c("#2D708EFF", "#95D840FF") 
 
-agg_png(here::here("results", "Fig1c.png"), res = 72, height = 225, width = 400)
+agg_png(here::here("results", "Fig1c.png"), res = 72, height = 300, width = 400)
 
-fig2aN_dev <- ggplot(data = fig2t[c(1,2),]) +
+
+
+fig2aN_dev <- ggplot() +
   coord_flip() +
-  geom_errorbar(aes(ymin = deviance_abs_fn1-(2.58*(deviance_abs_fn2/sqrt(n_fn1))), ymax = deviance_abs_fn1+(2.58*(deviance_abs_fn2/sqrt(n_fn1))), x = c(2,3),), color = "grey30", width = 0.3) +
-  geom_point(aes(y = deviance_abs_fn1, x = c(2,3), color = group, size = 5)) +
+  geom_point(aes(y = deviance_abs_fn1, x = c(2,4), color = group, size = 5), 
+             data = fig2t[c(1,2),]) +
   scale_x_reverse() +
+  geom_errorbar(aes(ymin = deviance_abs_fn1-(1.96*(deviance_abs_fn2/sqrt(n_fn1))), ymax = deviance_abs_fn1+(1.96*(deviance_abs_fn2/sqrt(n_fn1))), x = c(2,4),), 
+                color = "grey30", 
+                width = 0.3, 
+                data = fig2t[c(1,2),]) +
   scale_color_manual(values = f2colors32,
                     guide = guide_legend(reverse = TRUE)) +
-  geom_text(aes(y = 0.1, x = c(2,3),                 
-                label = round(fig3t$result[c(1,2)],3)), 
+  geom_text(aes(y = fig2t$deviance_abs_fn1[c(1,2)] + 1.96*(fig2t$deviance_abs_fn2[c(1,2)]/sqrt(fig2t$n_fn1[c(1,2)])) + 0.04, x = c(2,4),     
+                label = sprintf("%.2f", fig3t$result[c(1,2)])), 
             family = "Times New Roman",
-            hjust = 0,
+            hjust = 0, vjust = 0.5,
             size = 5) + 
   theme_classic() +
-  ylab("Average of Absolute Differences in Odds-Ratios") +
+  ylab("Average Replication Error (ratio)") +
+  scale_y_continuous(breaks = c(0, 0.25, 0.5, 0.75, 1)) +
   xlab(" ") +
   #labs(title = "A. Raw Effect-Level Results, N = 3,742") +
-  coord_flip(xlim = c(3.5,1), 
-             ylim = c(-0.005,0.09),  
-             clip = "on") +
+  coord_flip(xlim = c(5.5,0.5), 
+             ylim = c(-0.22,1.00),  
+             clip = "off") +
   scale_x_reverse() +
-  annotate("text", x = 1.5, 
+  annotate("text", x = 1.2, 
            y = -0.005, 
            label = c("REPLICATION ERROR"), 
-           hjust = 0, 
+           hjust = 0.1, 
+           vjust = -0.05,
            size = 6, 
-           fontface = "italic",
+           fontface = "bold",
            family = "Times New Roman",
            color = "gray30") +
-  annotate("text", x = c(2,3), y = c(0.00,0.00), 
+  annotate("text", x = c(2,4), y = c(-0.21,-0.21), 
            label = c("TG", "OG"),
            family = "Times New Roman",
-           hjust = 0, 
+           hjust = 0.1, 
            size = 5) +
   theme_classic() +
   theme(text = element_text(family = "Times New Roman"),
@@ -717,7 +733,7 @@ fig2aN_dev <- ggplot(data = fig2t[c(1,2),]) +
         axis.ticks.y = element_blank(),
         axis.text.y = element_blank(),
         axis.text.x = element_text(size = 16),
-        axis.title.x = element_text(size = 16),
+        axis.title.x = element_text(size = 16, hjust = 0, vjust = -0.5),
         legend.title = element_blank(),
         legend.position = "none",
         )
@@ -731,46 +747,49 @@ knitr::include_graphics(here::here("results", "Fig1c.png"))
 ```{r fig2newd}
 f2colors32 <- c("#2D708EFF", "#95D840FF")
 
-agg_png(here::here("results", "Fig1d.png"), res = 72, height = 225, width = 400)
+agg_png(here::here("results", "Fig1d.png"), res = 72, height = 300, width = 400)
 fig2bN_dev <- ggplot(data = fig2b[c(1,2),]) +
   coord_flip() +
-  geom_errorbar(aes(ymin = deviance_fn1-(1.8*(deviance_fn2/sqrt(n_fn1))), ymax = deviance_fn1+(1.96*(deviance_fn2/sqrt(n_fn1))), x = c(2,3),), color = "grey30", width = 0.3) +
+  geom_errorbar(aes(ymin = deviance_fn1-(1.96*(deviance_fn2/sqrt(n_fn1))), ymax = deviance_fn1+(1.96*(deviance_fn2/sqrt(n_fn1))), x = c(2,3),), color = "grey30", width = 0.3) +
   geom_point(aes(y = deviance_fn1, x = c(2,3), color = group, size = 5)) +
   scale_x_reverse() +
   scale_color_manual(values = f2colors32,
                     guide = guide_legend(reverse = TRUE)) +
-  geom_text(aes(y = 0.1, x = c(2,3),                 
-                label = round(fig3bt$result[c(1,2)],3)), 
+  geom_text(aes(y = fig2b$deviance_fn1[c(1,2)] + 1.96*(fig2b$deviance_fn2[c(1,2)]/sqrt(fig2b$n_fn1[c(1,2)])) + 0.04, x = c(2,3),                
+                label = sprintf("%.2f", fig3bt$result[c(1,2)])), 
             family = "Times New Roman",
-            hjust = 0,
+            hjust = 0, vjust = 0.5,
             size = 5) + 
   theme_classic() +
-  ylab("Average of the Average Absolute Difference by Team") +
+  ylab("Team-Average Replication Error (ratio)") +
+  scale_y_continuous(breaks = c(0, 0.25, 0.5, 0.75, 1)) +
   xlab(" ") +
-  coord_flip(xlim = c(3.5,1), 
-             ylim = c(-0.005,0.09),  
-             clip = "on") +
+  coord_flip(xlim = c(5.5,0.5), 
+             ylim = c(-0.22,1),  
+             clip = "off") +
   scale_x_reverse() +
-  annotate("text", x = 1.5, 
+  annotate("text", x = 1.2, 
            y = -0.005, 
            label = c("REPLICATION ERROR"), 
-           hjust = 0, 
+           hjust = 0.1, 
+           vjust = -0.05,
            size = 6, 
-           fontface = "italic",
+           fontface = "bold",
            family = "Times New Roman",
            color = "gray30") +
-  annotate("text", x = c(2,3), y = c(0.001,0.001), 
+  annotate("text", x = c(2,3), y = c(-0.21,-0.21), 
            label = c("TG", "OG"),
-           hjust = 0, 
-           size = 5,
-           family = "Times New Roman") +
+           family = "Times New Roman",
+           hjust = 0.1, 
+           size = 5) +
+  #geom_segment(aes(x = 5.5, y = 0, xend = 1.5, yend = 0), color = "grey30", linetype = "dashed") +
   theme_classic() +
   theme(text = element_text(family = "Times New Roman"),
         axis.line.y = element_blank(),
         axis.ticks.y = element_blank(),
         axis.text.y = element_blank(),
         axis.text.x = element_text(size = 16),
-        axis.title.x = element_text(size = 16),
+        axis.title.x = element_text(size = 16, hjust = 0, vjust = -0.5),
         legend.title = element_blank(),
         legend.position = "none",
         #plot.title = element_text(hjust = 0, size = 18)
@@ -780,16 +799,140 @@ dev.off()
 
 knitr::include_graphics(here::here("results", "Fig1d.png"))
 ```
+#### Density Plots
 
+```{r dens}
+
+
+agg_png(here::here("results", "Fig1csupa.png"), res = 72, height = 75, width = 400)
+fig1csupa <- ggplot() +
+  geom_density(aes(x = deviance_abs1),
+               color = f2colors32[1],
+               fill = f2colors32[1],
+               data = subset(cri_long, u_expgroup1 == "0")) +
+  annotate("text", x = 0.125, y = 18,
+           label = c("Higher values recoded\nfor plotting"),
+           size = 4,
+           family = "Times New Roman",
+           color = "gray22",
+           lineheight = 0.9) +
+  theme_classic() +
+  theme(
+    legend.position = "none",
+    axis.title.x = element_blank(),
+    axis.text = element_blank(),
+    axis.line = element_blank(),
+    axis.ticks = element_blank(),
+    axis.title.y = element_blank()
+  )
+fig1csupa
+dev.off()
+
+knitr::include_graphics(here::here("results", "Fig1csupa.png"))
+
+```
+
+```{r dens1}
+
+
+agg_png(here::here("results", "Fig1csupb.png"), res = 72, height = 100, width = 400)
+fig1csupb <- ggplot() +
+  geom_density(aes(x = deviance_abs1),
+               color = f2colors32[2],
+               fill = f2colors32[2],
+               data = subset(cri_long, u_expgroup1 == "1")) +
+  # annotate("text", x = 0.125, y = 18,
+  #          label = c("Higher values recoded\nfor plotting"),
+  #          size = 4,
+  #          family = "Times New Roman",
+  #          color = "gray22",
+  #          lineheight = 0.9) +
+  theme_classic() +
+  theme(
+    legend.position = "none",
+    axis.title.x = element_blank(),
+    axis.text = element_blank(),
+    axis.line = element_blank(),
+    axis.ticks = element_blank(),
+    axis.title.y = element_blank()
+  )
+fig1csupb
+dev.off()
+
+knitr::include_graphics(here::here("results", "Fig1csupb.png"))
+
+```
+
+```{r dens2}
+
+
+agg_png(here::here("results", "Fig1dsupa.png"), res = 72, height = 75, width = 400)
+fig1dsupa <- ggplot() +
+  geom_density(aes(x = dev_m),
+               color = f2colors32[1],
+               fill = f2colors32[1],
+               data = subset(cri_team_orig_c, exp == 1)) +
+  # annotate("text", x = 0.125, y = 18,
+  #          label = c("Higher values recoded\nfor plotting"),
+  #          size = 4,
+  #          family = "Times New Roman",
+  #          color = "gray22",
+  #          lineheight = 0.9) +
+  theme_classic() +
+  theme(
+    legend.position = "none",
+    axis.title.x = element_blank(),
+    axis.text = element_blank(),
+    axis.line = element_blank(),
+    axis.ticks = element_blank(),
+    axis.title.y = element_blank()
+  )
+fig1dsupa
+dev.off()
+
+knitr::include_graphics(here::here("results", "Fig1dsupa.png"))
+
+```
+
+```{r dens3}
+
+
+agg_png(here::here("results", "Fig1dsupb.png"), res = 72, height = 100, width = 400)
+fig1dsupa <- ggplot() +
+  geom_density(aes(x = dev_m),
+               color = f2colors32[2],
+               fill = f2colors32[2],
+               data = subset(cri_team_orig_c, exp == 0)) +
+  # annotate("text", x = 0.125, y = 18,
+  #          label = c("Higher values recoded\nfor plotting"),
+  #          size = 4,
+  #          family = "Times New Roman",
+  #          color = "gray22",
+  #          lineheight = 0.9) +
+  theme_classic() +
+  theme(
+    legend.position = "none",
+    axis.title.x = element_blank(),
+    axis.text = element_blank(),
+    axis.line = element_blank(),
+    axis.ticks = element_blank(),
+    axis.title.y = element_blank()
+  )
+fig1dsupa
+dev.off()
+
+knitr::include_graphics(here::here("results", "Fig1dsupb.png"))
+
+```
 
 #### Bundled
 
 Paste individual graphs into Word in a Table to optimize presentation.
 
 ```{r fig2newbuild}
-agg_png(here::here("results","Fig1_New.png"), res = 144, height = 800, width = 1500)
+agg_png(here::here("results","Fig1_New.png"), res = 144, height = 880, width = 1500)
 
-ggarrange(fig2aN, fig2bN, fig2aN_dev, fig2bN_dev, nrow = 2, ncol = 2, heights = c(2,1))
+ggarrange(fig2aN, fig2bN, fig2aN_dev, fig2bN_dev, nrow = 2, ncol = 2, heights = c(2,1.3))
 
 dev.off()
 
@@ -799,6 +942,8 @@ knitr::include_graphics(here::here("results","Fig1_New.png"))
 
 
 #### Part B. ICC
+
+In a previous version of Figure 1 we included the percent of variance that occurred between groups, but this became superfluous to any arguments made in the paper, so we removed it. We leave the code here in case readers are interested. 
 
 ```{r fig2b_icc}
 # calculate ICC/rho
@@ -869,6 +1014,10 @@ ff <- icc_specs(m6o) %>%
 
 icc_out <- rbind(a,aa,b,bb,c,cc,d,dd,e,ee,f,ff)
 rm(a,aa,b,bb,c,cc,d,dd,e,ee,f,ff)
+
+# between-team share of variance (ICC), as reported in the Figure 1 caption
+write.csv(icc_out, here::here("results", "Fig1_icc.csv"), row.names = FALSE)
+icc_out
 ```
 
 ## Generate team sums
@@ -940,7 +1089,7 @@ desc[2,] <- c("Variables","Measurement","Transparent","Opaque", "Pooled", "Trans
 
 desc[,1] <- c("", "Variables","Raw Replication Results", "Cases",  "Verification", "Exact Verification", "Deviance", "Deviance, SD", "Trimmed Replication Results", "Cases", "Verification", "Exact Verification", "Deviance", "Deviance, SD", "Curated Replication Results", "Cases",  "Verification", "Exact Verification", "Deviance", "Deviance, SD", "Independent Variables", "Stata", "SD", "Sociology Degree","SD", "Stats-Skill","SD", "Difficulty","SD", "Team Size", "SD","Qualitative Categories", "Mistake", "Procedural", "Mistake-Procedural", "Missing Component", "Interpretational", "Questionable Methods Competencies")
 
-desc[,2] <- c("", "Measurement","", "", "same direction =1","identical at two decimals =1", "absolute difference with original","team-level SD", "", "", "same direction =1","identical at two decimals =1", "absolute difference with original","team-level SD", "", "", "same direction =1","identical at two decimals =1", "absolute difference with original","team-level SD","", "other software =0","", "other degrees =0","","4-question scale, stdzd,","","1-question, stdzd.","","1-3 persons","", "", "see text", "see text", "see text", "see text", "see text", "see text")
+desc[,2] <- c("", "Measurement","", "", "same direction =1","within 1% of original =1", "absolute ratio difference from original","team-level SD", "", "", "same direction =1","within 1% of original =1", "absolute ratio difference from original","team-level SD", "", "", "same direction =1","within 1% of original =1", "absolute ratio difference from original","team-level SD","", "other software =0","", "other degrees =0","","4-question scale, stdzd,","","1-question, stdzd.","","1-3 persons","", "", "see text", "see text", "see text", "see text", "see text", "see text")
 ```
 
 ### Effect-Level Scores

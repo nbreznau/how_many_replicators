@@ -7,3 +7,13 @@ renv/
 .Rprofile
 data/data.Rdata
 data/cri_team.RDS
+
+# Manuscript, correspondence and journal files (kept locally, not public)
+paper/
+
+# Word lock files and knitr side folders
+~$*
+code/*_files/
+
+# Local R settings written by code/00_setup_environment.R
+.Renviron

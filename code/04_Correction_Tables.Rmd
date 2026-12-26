@@ -1,0 +1,209 @@
+---
+title: "04 Corrected Regression Tables (Table 4, S8, S9)"
+date: "`r Sys.Date()`"
+output:
+  html_document: default
+  word_document: default
+---
+
+This notebook was added in December 2026 for the correction to Breznau et al. (2025), *R. Soc. Open Sci.* 12: 241038. In the published Table 4 and in supplementary Tables S8 and S9, the headings of the first two outcome blocks were swapped. The block printed as "Directional Reproduction" contains the Exact Replication models, and the block printed as "Exact Replication" contains the Directional Reproduction models.
+
+The cause was in the table export. `02_Analysis.Rmd` collected the models with `mget(ls(pattern = "O_"))`, which returns them in name order (`O_1` = exact, `O_2` = directional, `O_3` = error), and the Word export carried no outcome labels. The labels were then added by hand in the order used in the text (directional first). `02_Analysis.Rmd` now builds the model lists explicitly and labels every exported column.
+
+A second problem surfaced while checking the tables. The ratio-based definitions of Exact Replication and Replication Error described in the article's methods were developed during the third revision (July to August 2023) on the `anon` branch of this repository, but were never merged into `main`. The last run on `main` (November 2024) therefore used the older absolute-difference definitions, and the published article mixes results from both versions (for example, Figure 1 and the abstract use the absolute definitions, while Table S1, Table 4 and the methods use the ratio definitions). In December 2026 the ratio coding was merged into `main`, so every table and figure is now produced with the definitions in the methods section.
+
+This notebook refits all 27 team-level models from `data/data_figs.Rdata` (written by `02_Analysis.Rmd`), writes the corrected tables in the published layout and compares them with the values printed in the article.
+
+| Outcome | Variable | Definition |
+|---|---|---|
+| Directional Reproduction | `verif_m` | team share of effects with the same sign and significance as the original |
+| Exact Replication | `exact_m` | team share of odds ratios within 1% of the original (symmetric ratio) |
+| Replication Error | `dev_m` | team mean of the absolute symmetric ratio difference from the original odds ratio, capped at 7 |
+
+```{r setup, message = FALSE, warning = FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+library(knitr)
+
+load(here::here("data", "data_figs.Rdata"))
+
+out_dir <- here::here("results", "correction")
+dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
+```
+
+## Fit the models
+
+Same specifications as `02_Analysis.Rmd`: pooled models with the treatment indicator (`exp`, 1 = transparent group) and sociology degree; group models without them.
+
+```{r fit}
+datasets <- list(
+  Table4  = list(data = cri_team_orig,    label = "raw"),
+  TableS8 = list(data = cri_team_cur,     label = "curated"),
+  TableS9 = list(data = cri_team_trimmed, label = "trimmed")
+)
+
+# Order of the published tables
+outcomes <- c(directional = "verif_m", exact = "exact_m", error = "dev_m")
+groups   <- c("Pooled", "TG", "OG")
+
+rhs_pooled <- "stata + stat_skill + difficult + degree_soc + exp"
+rhs_group  <- "stata + stat_skill + difficult"
+
+fit_one <- function(dat, y, group) {
+  if (group == "Pooled") {
+    lm(as.formula(paste(y, "~", rhs_pooled)), data = dat)
+  } else {
+    lm(as.formula(paste(y, "~", rhs_group)),
+       data = subset(dat, exp == ifelse(group == "TG", 1, 0)))
+  }
+}
+
+models <- list()
+coef_rows <- list()
+for (tab in names(datasets)) {
+  for (oc in names(outcomes)) {
+    for (g in groups) {
+      m <- fit_one(datasets[[tab]]$data, outcomes[[oc]], g)
+      models[[paste(tab, oc, g, sep = "_")]] <- m
+      s <- summary(m)
+      ct <- s$coefficients
+      coef_rows[[length(coef_rows) + 1]] <- data.frame(
+        table = tab, data = datasets[[tab]]$label, outcome = oc,
+        dv = outcomes[[oc]], group = g, term = rownames(ct),
+        estimate = ct[, 1], se = ct[, 2], p = ct[, 4],
+        n = nobs(m), r2 = s$r.squared, adj_r2 = s$adj.r.squared,
+        row.names = NULL)
+    }
+  }
+}
+coefs <- do.call(rbind, coef_rows)
+
+# sanity check: the dependent variable of every model is the one in its label
+stopifnot(all(mapply(function(m, nm) {
+  all.vars(formula(m))[1] == outcomes[[strsplit(nm, "_")[[1]][2]]]
+}, models, names(models))))
+
+write.csv(coefs, file.path(out_dir, "all_models_full_precision.csv"), row.names = FALSE)
+```
+
+## Build the tables in the published layout
+
+```{r build}
+term_labels <- c("(Intercept)" = "(Intercept)", stata = "Stata",
+                 stat_skill = "Stat-skill", difficult = "Difficult",
+                 degree_soc = "Sociology degree", exp = "TG")
+
+stars <- function(p) ifelse(p < 0.001, "***", ifelse(p < 0.01, "**", ifelse(p < 0.05, "*", "")))
+f2 <- function(x) sprintf("%.2f", x)
+f3 <- function(x) sprintf("%.3f", x)
+
+build_table <- function(tab) {
+  d <- coefs[coefs$table == tab, ]
+  cols <- expand.grid(group = groups, outcome = names(outcomes), stringsAsFactors = FALSE)[, 2:1]
+  rows <- list()
+  for (tm in names(term_labels)) {
+    est <- se <- character(nrow(cols))
+    for (i in seq_len(nrow(cols))) {
+      r <- d[d$outcome == cols$outcome[i] & d$group == cols$group[i] & d$term == tm, ]
+      if (nrow(r) == 1) {
+        est[i] <- paste0(f2(r$estimate), stars(r$p))
+        se[i]  <- paste0("(", f2(r$se), ")")
+      }
+    }
+    rows[[length(rows) + 1]] <- c(term_labels[[tm]], est)
+    rows[[length(rows) + 1]] <- c("", se)
+  }
+  stat_row <- function(lbl, fun) {
+    c(lbl, sapply(seq_len(nrow(cols)), function(i) {
+      r <- d[d$outcome == cols$outcome[i] & d$group == cols$group[i], ][1, ]
+      fun(r)
+    }))
+  }
+  rows[[length(rows) + 1]] <- stat_row("Observations", function(r) as.character(r$n))
+  rows[[length(rows) + 1]] <- stat_row("R2", function(r) f3(r$r2))
+  rows[[length(rows) + 1]] <- stat_row("R2 adjusted", function(r) f3(r$adj_r2))
+  out <- as.data.frame(do.call(rbind, rows), stringsAsFactors = FALSE)
+  names(out) <- c("Variable", paste(rep(c("Directional Reproduction", "Exact Replication", "Replication Error"), each = 3), groups, sep = ": "))
+  out
+}
+
+tables <- lapply(names(datasets), build_table)
+names(tables) <- names(datasets)
+
+files <- c(Table4 = "Table4_raw_corrected.csv",
+           TableS8 = "TableS8_curated_corrected.csv",
+           TableS9 = "TableS9_trimmed_corrected.csv")
+for (tab in names(tables)) {
+  write.csv(tables[[tab]], file.path(out_dir, files[[tab]]), row.names = FALSE)
+}
+```
+
+Note for all three tables: unstandardized OLS coefficients predicting outcomes aggregated to their mean by team; standard errors in parentheses. Degree and TG are omitted from group-specific regressions. TG = transparent group with access to all materials; OG = opaque group with no code and less methodological information. Adjusted R² is reported as computed, including negative values. \* p < 0.05, \*\* p < 0.01, \*\*\* p < 0.001.
+
+### Table 4. Multivariate analysis of computational reproducibility in 85 teams, raw results (corrected)
+
+```{r t4}
+kable(tables$Table4, align = c("l", rep("r", 9)))
+```
+
+### Table S8. Multivariate analysis of computational reproducibility in 85 teams, curated results (corrected)
+
+```{r ts8}
+kable(tables$TableS8, align = c("l", rep("r", 9)))
+```
+
+### Table S9. Multivariate analysis of computational reproducibility in 81 teams, trimmed results (corrected)
+
+```{r ts9}
+kable(tables$TableS9, align = c("l", rep("r", 9)))
+```
+
+## Comparison with the published tables
+
+`published_printed_values.csv` holds the coefficients and R² printed in the article (Table 4) and the supplement (S8, S9), transcribed by hand under their printed headings. Each printed block is compared with the recomputed models twice: with the outcome its heading names, and with the swapped outcome.
+
+```{r compare}
+printed <- read.csv(file.path(out_dir, "published_printed_values.csv"), stringsAsFactors = FALSE)
+
+recomputed_value <- function(tab, oc, g, tm) {
+  d <- coefs[coefs$table == tab & coefs$outcome == oc & coefs$group == g, ]
+  if (tm == "R2") return(d$r2[1])
+  d$estimate[d$term == tm]
+}
+swap <- c(directional = "exact", exact = "directional", error = "error")
+
+printed$as_labelled <- mapply(recomputed_value, printed$table, printed$printed_heading, printed$group, printed$term)
+printed$as_swapped  <- mapply(recomputed_value, printed$table, swap[printed$printed_heading], printed$group, printed$term)
+printed$diff_as_labelled <- round(printed$printed - printed$as_labelled, 3)
+printed$diff_as_swapped  <- round(printed$printed - printed$as_swapped, 3)
+write.csv(printed, file.path(out_dir, "printed_vs_recomputed.csv"), row.names = FALSE)
+
+summary_tab <- aggregate(cbind(max_abs_diff_as_labelled = abs(diff_as_labelled),
+                               max_abs_diff_if_swapped = abs(diff_as_swapped)) ~ table + printed_heading,
+                         data = printed[printed$term != "R2", ], FUN = max)
+summary_tab$printed_heading <- factor(summary_tab$printed_heading, levels = names(outcomes))
+summary_tab <- summary_tab[order(summary_tab$table, summary_tab$printed_heading), ]
+write.csv(summary_tab, file.path(out_dir, "printed_vs_recomputed_summary.csv"), row.names = FALSE)
+kable(summary_tab, row.names = FALSE, digits = 3)
+```
+
+If the only error were the heading swap, the first two blocks would match the recomputed models after swapping and the Replication Error block would match as labelled. `printed_vs_recomputed.csv` lists every remaining difference.
+
+## Key numbers for the correction note
+
+```{r key}
+key <- coefs[coefs$group == "Pooled" & coefs$term == "exp",
+             c("table", "data", "outcome", "estimate", "se", "p", "r2", "adj_r2")]
+key[, 4:8] <- round(key[, 4:8], 4)
+kable(key, row.names = FALSE)
+# also printed to the run log
+for (i in seq_len(nrow(key))) {
+  message(sprintf("[04] %-7s %-11s TG effect = %.3f (SE %.3f, p = %.4f)",
+                  key$data[i], key$outcome[i], key$estimate[i], key$se[i], key$p[i]))
+}
+```
+
+## Colophon
+
+```{r sessioninfo}
+sessionInfo()
+```
