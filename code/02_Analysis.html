@@ -414,10 +414,10 @@ provide statistical output.</p>
 <tbody>
 <tr>
 <td><em>Directional Reproduction</em> (verif)</td>
-<td>The direction of the regression coefficient is the same as the
-original &amp; either within 0.05 absolute difference or the same
-significance at p&lt;0.05 threshold</td>
-<td>1=verified, 0=not</td>
+<td>The replicated odds ratio is on the same side of 1 as the original,
+or both are not significant at p &lt; 0.05, or the replication is within
+1% of the original (Exact Replication)</td>
+<td>1=reproduced, 0=not</td>
 </tr>
 <tr>
 <td><em>Exact Replication</em> (exact)</td>
@@ -1909,7 +1909,7 @@ stat skill
 0.02
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
--0.06 <sup>*</sup>
+-0.06 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
 0.03
@@ -1968,7 +1968,7 @@ difficult
 0.05
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  0">
--0.16 <sup>*</sup>
+-0.16 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  1">
 0.08
@@ -2138,19 +2138,19 @@ R<sup>2</sup> / R<sup>2</sup> adjusted
 0.069 / -0.001
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
-0.290 / 0.243
+0.289 / 0.242
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
-0.267 / 0.200
+0.265 / 0.198
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
 0.110 / 0.043
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
-0.050 / -0.014
+0.049 / -0.014
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
-0.293 / 0.229
+0.292 / 0.227
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="2">
 0.049 / -0.022
@@ -3034,7 +3034,7 @@ stat skill
 -0.03 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.06 <sup>*</sup>
+-0.06 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
 -0.00 <sup></sup>
@@ -3066,7 +3066,7 @@ difficult
 -0.13 <sup>**</sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  ">
--0.16 <sup>*</sup>
+-0.16 <sup></sup>
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; text-align:center;  col7">
 -0.12 <sup>*</sup>
@@ -3179,19 +3179,19 @@ R<sup>2</sup> / R<sup>2</sup> adjusted
 0.069 / -0.001
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.290 / 0.243
+0.289 / 0.242
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.267 / 0.200
+0.265 / 0.198
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
 0.110 / 0.043
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.050 / -0.014
+0.049 / -0.014
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
-0.293 / 0.229
+0.292 / 0.227
 </td>
 <td style=" padding:0.2cm; text-align:left; vertical-align:top; padding-top:0.1cm; padding-bottom:0.1cm; text-align:left;" colspan="1">
 0.049 / -0.022
@@ -4017,26 +4017,27 @@ save(list = ls(all.names = TRUE), file = here::here(&quot;data&quot;,&quot;data_
 ## [1] stats     graphics  grDevices datasets  utils     methods   base     
 ## 
 ## other attached packages:
-##  [1] specr_1.0.0        ggtext_0.1.2       see_0.7.4          rvest_1.0.3        sjlabelled_1.2.0   sjmisc_2.8.9       sjPlot_2.8.12     
-##  [8] jtools_2.2.1       lme4_1.1-31        Matrix_1.5-1       ggpubr_0.5.0       ggplot2_3.4.1      lavaanPlot_0.6.2   lavaan_0.6-13     
-## [15] kableExtra_1.3.4   ragg_1.2.5         boot_1.3-28        knitr_1.42         readxl_1.4.2       tidyr_1.3.0        lattice_0.20-45   
-## [22] readr_2.1.4        dplyr_1.1.1        readstata13_0.10.0 pacman_0.5.1      
+##  [1] ggridges_0.5.4     extrafont_0.19     specr_1.0.0        ggtext_0.1.2       see_0.7.4          rvest_1.0.3        sjlabelled_1.2.0  
+##  [8] sjmisc_2.8.9       sjPlot_2.8.12      jtools_2.2.1       lme4_1.1-31        Matrix_1.5-1       ggpubr_0.5.0       ggplot2_3.4.1     
+## [15] lavaanPlot_0.6.2   lavaan_0.6-13      kableExtra_1.3.4   ragg_1.2.5         boot_1.3-28        knitr_1.42         readxl_1.4.2      
+## [22] tidyr_1.3.0        lattice_0.20-45    readr_2.1.4        dplyr_1.1.1        readstata13_0.10.0 pacman_0.5.1      
 ## 
 ## loaded via a namespace (and not attached):
-##  [1] minqa_1.2.5        colorspace_2.1-0   ggsignif_0.6.4     rprojroot_2.0.3    estimability_1.4.1 parameters_0.20.1  gridtext_0.1.5    
-##  [8] rstudioapi_0.14    listenv_0.9.0      furrr_0.3.1        fansi_1.0.4        mvtnorm_1.1-3      xml2_1.3.3         codetools_0.2-18  
-## [15] splines_4.2.2      mnormt_2.1.1       cachem_1.0.7       jsonlite_1.8.4     nloptr_2.0.3       ggeffects_1.1.4    broom_1.0.4       
-## [22] effectsize_0.8.2   DiagrammeR_1.0.9   compiler_4.2.2     httr_1.4.5         sjstats_0.18.2     emmeans_1.8.5      backports_1.4.1   
-## [29] fastmap_1.1.1      cli_3.6.1          visNetwork_2.1.2   htmltools_0.5.5    tools_4.2.2        igraph_1.4.1       gtable_0.3.3      
-## [36] glue_1.6.2         Rcpp_1.0.10        carData_3.0-5      cellranger_1.1.0   jquerylib_0.1.4    vctrs_0.6.1        svglite_2.1.1     
-## [43] nlme_3.1-160       insight_0.19.1     xfun_0.38          stringr_1.5.0      globals_0.16.2     lifecycle_1.0.3    renv_0.17.2       
-## [50] rstatix_0.7.2      future_1.32.0      MASS_7.3-58.1      scales_1.2.1       hms_1.1.3          parallel_4.2.2     RColorBrewer_1.1-3
-## [57] yaml_2.3.7         pander_0.6.5       sass_0.4.5         stringi_1.7.12     bayestestR_0.13.0  rlang_1.1.0        pkgconfig_2.0.3   
-## [64] systemfonts_1.0.4  evaluate_0.20      purrr_1.0.1        htmlwidgets_1.6.2  cowplot_1.1.1      tidyselect_1.2.0   parallelly_1.35.0 
-## [71] here_1.0.1         magrittr_2.0.3     R6_2.5.1           generics_0.1.3     pillar_1.9.0       withr_2.5.0        datawizard_0.6.5  
-## [78] abind_1.4-5        tibble_3.2.1       performance_0.10.2 modelr_0.1.11      crayon_1.5.2       car_3.1-2          utf8_1.2.3        
-## [85] tzdb_0.3.0         rmarkdown_2.19     grid_4.2.2         pbivnorm_0.6.0     digest_0.6.31      webshot_0.5.4      textshaping_0.3.6 
-## [92] stats4_4.2.2       munsell_0.5.0      viridisLite_0.4.1  bslib_0.4.2</code></pre>
+##   [1] minqa_1.2.5        colorspace_2.1-0   ggsignif_0.6.4     rprojroot_2.0.3    estimability_1.4.1 parameters_0.20.1  gridtext_0.1.5    
+##   [8] rstudioapi_0.14    farver_2.1.1       listenv_0.9.0      furrr_0.3.1        bit64_4.0.5        fansi_1.0.4        mvtnorm_1.1-3     
+##  [15] xml2_1.3.3         codetools_0.2-18   splines_4.2.2      mnormt_2.1.1       cachem_1.0.7       jsonlite_1.8.4     nloptr_2.0.3      
+##  [22] ggeffects_1.1.4    Rttf2pt1_1.3.12    broom_1.0.4        png_0.1-8          effectsize_0.8.2   DiagrammeR_1.0.9   compiler_4.2.2    
+##  [29] httr_1.4.5         sjstats_0.18.2     emmeans_1.8.5      backports_1.4.1    fastmap_1.1.1      cli_3.6.1          visNetwork_2.1.2  
+##  [36] htmltools_0.5.5    tools_4.2.2        igraph_1.4.1       gtable_0.3.3       glue_1.6.2         Rcpp_1.0.10        carData_3.0-5     
+##  [43] cellranger_1.1.0   jquerylib_0.1.4    vctrs_0.6.1        svglite_2.1.1      nlme_3.1-160       extrafontdb_1.0    insight_0.19.1    
+##  [50] xfun_0.38          stringr_1.5.0      globals_0.16.2     lifecycle_1.0.3    renv_0.17.2        rstatix_0.7.2      future_1.32.0     
+##  [57] MASS_7.3-58.1      scales_1.2.1       vroom_1.6.1        hms_1.1.3          parallel_4.2.2     RColorBrewer_1.1-3 yaml_2.3.7        
+##  [64] pander_0.6.5       sass_0.4.5         stringi_1.7.12     highr_0.10         bayestestR_0.13.0  rlang_1.1.0        pkgconfig_2.0.3   
+##  [71] systemfonts_1.0.4  evaluate_0.20      purrr_1.0.1        labeling_0.4.2     htmlwidgets_1.6.2  bit_4.0.5          cowplot_1.1.1     
+##  [78] tidyselect_1.2.0   parallelly_1.35.0  here_1.0.1         magrittr_2.0.3     R6_2.5.1           generics_0.1.3     pillar_1.9.0      
+##  [85] withr_2.5.0        datawizard_0.6.5   abind_1.4-5        tibble_3.2.1       performance_0.10.2 modelr_0.1.11      crayon_1.5.2      
+##  [92] car_3.1-2          utf8_1.2.3         tzdb_0.3.0         rmarkdown_2.19     grid_4.2.2         pbivnorm_0.6.0     digest_0.6.31     
+##  [99] webshot_0.5.4      textshaping_0.3.6  stats4_4.2.2       munsell_0.5.0      viridisLite_0.4.1  bslib_0.4.2</code></pre>
 </div>
 
 

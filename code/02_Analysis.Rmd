@@ -21,7 +21,7 @@ This file uses the cleaned data for the following variables to provide statistic
 
 |Metric|Definition|Measure|
 |------|----------|---------|
-|*Directional Reproduction* (verif)| The direction of the regression coefficient is the same as the original & either within 0.05 absolute difference or the same significance at p<0.05 threshold|1=verified, 0=not|
+|*Directional Reproduction* (verif)| The replicated odds ratio is on the same side of 1 as the original, or both are not significant at p < 0.05, or the replication is within 1% of the original (Exact Replication)|1=reproduced, 0=not|
 |*Exact Replication* (exact)|The ratio of the replication odds ratio to the original is within a 1% margin (i.e., within 0.01 decimal places)|1=exact, 0=not|
 |*Replication Error* (deviance_abs)|The absolute deviation of the replicated odds ratio from the original, expressed as a symmetric ratio (capped at 7) | continuous measure starting from exact (=0) and increasing in positive values to measure the error |
 

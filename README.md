@@ -30,7 +30,7 @@ After step 2, later users can restore the same environment with `renv::restore()
 | [`03_Figures.Rmd`](code/03_Figures.html) | Figures and descriptive tables |
 | [`04_Correction_Tables.Rmd`](code/04_Correction_Tables.html) | Corrected Table 4, S8 and S9, and comparison with the printed tables (added 2026) |
 
-The three outcome measures are defined as follows. Directional Reproduction (`verif`) is 1 when the replicated effect has the same sign and the same significance at p < 0.05 as the original. Because odds ratios are asymmetric around 1, the other two measures use a symmetric ratio: the replicated divided by the original odds ratio minus 1 when the replication is larger, and minus the original divided by the replicated plus 1 when it is smaller. Exact Replication (`exact`) is 1 when this ratio is within 0.01 (1%). Replication Error (`deviance_abs`) is its absolute value, capped at 7.
+The three outcome measures are defined as follows. Directional Reproduction (`verif`) is 1 when the replicated odds ratio is on the same side of 1 as the original, when both are not significant at p < 0.05, or when the replication is within 1% of the original. Because odds ratios are asymmetric around 1, the other two measures use a symmetric ratio: the replicated divided by the original odds ratio minus 1 when the replication is larger, and minus the original divided by the replicated plus 1 when it is smaller. Exact Replication (`exact`) is 1 when this ratio is within 0.01 (1%). Replication Error (`deviance_abs`) is its absolute value, capped at 7.
 
 ## Participant Replicators
 

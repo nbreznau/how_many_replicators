@@ -7,6 +7,7 @@ renv/
 .Rprofile
 data/data.Rdata
 data/cri_team.RDS
+/data/DARE-001-AR-03/
 
 # Manuscript, correspondence and journal files (kept locally, not public)
 paper/

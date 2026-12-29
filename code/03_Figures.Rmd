@@ -8,7 +8,7 @@ NOTE: All previous files must be run first for this file to run in its entirety
 
 |Metric|Definition|Measure|
 |------|----------|---------|
-|*Directional Reproduction* (verif)| The direction of the regression coefficient is the same as the original & either within 0.05 absolute difference or the same significance at p<0.05 threshold|1=verified, 0=not|
+|*Directional Reproduction* (verif)| The replicated odds ratio is on the same side of 1 as the original, or both are not significant at p < 0.05, or the replication is within 1% of the original (Exact Replication)|1=reproduced, 0=not|
 |*Exact Replication* (exact)|The replicated odds ratio is within 1% of the original (0.01 on the symmetric ratio scale) |1=exact, 0=not|
 |*Replication Error* (deviance_abs)|The absolute deviation of the replicated odds ratio from the original, expressed as a symmetric ratio (capped at 7) | continuous measure starting from exact (=0) and increasing in positive values to measure the error |
 
@@ -603,8 +603,8 @@ fig2aN <- ggplot(data = fig2t[c(1,2,5,6),]) +
         axis.line.y = element_blank(),
         axis.ticks.y = element_blank(),
         axis.text.y = element_blank(),
-        axis.text.x = element_text(size = 16),
-        axis.title.x = element_text(size = 16, hjust = 0, vjust = -0.5),
+        axis.text.x = element_text(size = 16, margin = margin(t = 4)),
+        axis.title.x = element_text(size = 16, hjust = 0, vjust = -0.5, margin = margin(t = 8)),
         legend.title = element_blank(),
         legend.position = "none",
         plot.title = element_blank())
@@ -666,8 +666,8 @@ fig2bN <- ggplot(data = fig2bt[c(1,2,5,6),]) +
         axis.line.y = element_blank(),
         axis.ticks.y = element_blank(),
         axis.text.y = element_blank(),
-        axis.text.x = element_text(size = 16),
-        axis.title.x = element_text(size = 16, hjust = 0, vjust = -0.5),
+        axis.text.x = element_text(size = 16, margin = margin(t = 4)),
+        axis.title.x = element_text(size = 16, hjust = 0, vjust = -0.5, margin = margin(t = 8)),
         legend.title = element_blank(),
         legend.position = "none",
         plot.title = element_blank())
@@ -732,8 +732,8 @@ fig2aN_dev <- ggplot() +
         axis.line.y = element_blank(),
         axis.ticks.y = element_blank(),
         axis.text.y = element_blank(),
-        axis.text.x = element_text(size = 16),
-        axis.title.x = element_text(size = 16, hjust = 0, vjust = -0.5),
+        axis.text.x = element_text(size = 16, margin = margin(t = 4)),
+        axis.title.x = element_text(size = 16, hjust = 0, vjust = -0.5, margin = margin(t = 8)),
         legend.title = element_blank(),
         legend.position = "none",
         )
@@ -750,12 +750,12 @@ f2colors32 <- c("#2D708EFF", "#95D840FF")
 agg_png(here::here("results", "Fig1d.png"), res = 72, height = 300, width = 400)
 fig2bN_dev <- ggplot(data = fig2b[c(1,2),]) +
   coord_flip() +
-  geom_errorbar(aes(ymin = deviance_fn1-(1.96*(deviance_fn2/sqrt(n_fn1))), ymax = deviance_fn1+(1.96*(deviance_fn2/sqrt(n_fn1))), x = c(2,3),), color = "grey30", width = 0.3) +
-  geom_point(aes(y = deviance_fn1, x = c(2,3), color = group, size = 5)) +
+  geom_errorbar(aes(ymin = deviance_fn1-(1.96*(deviance_fn2/sqrt(n_fn1))), ymax = deviance_fn1+(1.96*(deviance_fn2/sqrt(n_fn1))), x = c(2,4),), color = "grey30", width = 0.3) +
+  geom_point(aes(y = deviance_fn1, x = c(2,4), color = group, size = 5)) +
   scale_x_reverse() +
   scale_color_manual(values = f2colors32,
                     guide = guide_legend(reverse = TRUE)) +
-  geom_text(aes(y = fig2b$deviance_fn1[c(1,2)] + 1.96*(fig2b$deviance_fn2[c(1,2)]/sqrt(fig2b$n_fn1[c(1,2)])) + 0.04, x = c(2,3),                
+  geom_text(aes(y = fig2b$deviance_fn1[c(1,2)] + 1.96*(fig2b$deviance_fn2[c(1,2)]/sqrt(fig2b$n_fn1[c(1,2)])) + 0.04, x = c(2,4),                
                 label = sprintf("%.2f", fig3bt$result[c(1,2)])), 
             family = "Times New Roman",
             hjust = 0, vjust = 0.5,
@@ -777,7 +777,7 @@ fig2bN_dev <- ggplot(data = fig2b[c(1,2),]) +
            fontface = "bold",
            family = "Times New Roman",
            color = "gray30") +
-  annotate("text", x = c(2,3), y = c(-0.21,-0.21), 
+  annotate("text", x = c(2,4), y = c(-0.21,-0.21), 
            label = c("TG", "OG"),
            family = "Times New Roman",
            hjust = 0.1, 
@@ -788,8 +788,8 @@ fig2bN_dev <- ggplot(data = fig2b[c(1,2),]) +
         axis.line.y = element_blank(),
         axis.ticks.y = element_blank(),
         axis.text.y = element_blank(),
-        axis.text.x = element_text(size = 16),
-        axis.title.x = element_text(size = 16, hjust = 0, vjust = -0.5),
+        axis.text.x = element_text(size = 16, margin = margin(t = 4)),
+        axis.title.x = element_text(size = 16, hjust = 0, vjust = -0.5, margin = margin(t = 8)),
         legend.title = element_blank(),
         legend.position = "none",
         #plot.title = element_text(hjust = 0, size = 18)
@@ -930,10 +930,16 @@ knitr::include_graphics(here::here("results", "Fig1dsupb.png"))
 Paste individual graphs into Word in a Table to optimize presentation.
 
 ```{r fig2newbuild}
-agg_png(here::here("results","Fig1_New.png"), res = 144, height = 880, width = 1500)
+# Same physical size as before (1500 x 880 px at 144 dpi = 10.42 x 6.11 in),
+# rendered at 600 dpi for print. A TIFF copy is saved for journal submission.
+fig1_new <- ggarrange(fig2aN, fig2bN, fig2aN_dev, fig2bN_dev, nrow = 2, ncol = 2, heights = c(2,1.3))
 
-ggarrange(fig2aN, fig2bN, fig2aN_dev, fig2bN_dev, nrow = 2, ncol = 2, heights = c(2,1.3))
+agg_png(here::here("results","Fig1_New.png"), res = 600, width = 1500/144, height = 880/144, units = "in")
+print(fig1_new)
+dev.off()
 
+agg_tiff(here::here("results","Fig1_New.tiff"), res = 600, width = 1500/144, height = 880/144, units = "in", compression = "lzw")
+print(fig1_new)
 dev.off()
 
 knitr::include_graphics(here::here("results","Fig1_New.png"))
@@ -1087,9 +1093,9 @@ desc[1,] <- c("","","Effect-Level","","","Team-Level","","","Team-Level Dichotom
 
 desc[2,] <- c("Variables","Measurement","Transparent","Opaque", "Pooled", "Transparent","Opaque", "Pooled", "TG", "OG", "Pooled")
 
-desc[,1] <- c("", "Variables","Raw Replication Results", "Cases",  "Verification", "Exact Verification", "Deviance", "Deviance, SD", "Trimmed Replication Results", "Cases", "Verification", "Exact Verification", "Deviance", "Deviance, SD", "Curated Replication Results", "Cases",  "Verification", "Exact Verification", "Deviance", "Deviance, SD", "Independent Variables", "Stata", "SD", "Sociology Degree","SD", "Stats-Skill","SD", "Difficulty","SD", "Team Size", "SD","Qualitative Categories", "Mistake", "Procedural", "Mistake-Procedural", "Missing Component", "Interpretational", "Questionable Methods Competencies")
+desc[,1] <- c("", "Variables","Raw Replication Results", "Cases",  "Verification", "Exact Verification", "Deviance", "Deviance, SD", "Trimmed Replication Results", "Cases", "Verification", "Exact Verification", "Deviance", "Deviance, SD", "Curated Replication Results", "Cases",  "Verification", "Exact Verification", "Deviance", "Deviance, SD", "Independent Variables", "Stata", "SD", "Sociology Degree","SD", "Stats-Skill","SD", "Team Size","SD", "Difficulty", "SD","Qualitative Categories", "Mistake", "Procedural", "Mistake-Procedural", "Missing Component", "Interpretational", "Questionable Methods Competencies")
 
-desc[,2] <- c("", "Measurement","", "", "same direction =1","within 1% of original =1", "absolute ratio difference from original","team-level SD", "", "", "same direction =1","within 1% of original =1", "absolute ratio difference from original","team-level SD", "", "", "same direction =1","within 1% of original =1", "absolute ratio difference from original","team-level SD","", "other software =0","", "other degrees =0","","4-question scale, stdzd,","","1-question, stdzd.","","1-3 persons","", "", "see text", "see text", "see text", "see text", "see text", "see text")
+desc[,2] <- c("", "Measurement","", "", "same direction, both n.s., or within 1% =1","within 1% of original =1", "absolute ratio difference from original","team-level SD", "", "", "same direction, both n.s., or within 1% =1","within 1% of original =1", "absolute ratio difference from original","team-level SD", "", "", "same direction, both n.s., or within 1% =1","within 1% of original =1", "absolute ratio difference from original","team-level SD","", "other software =0","", "other degrees =0","","latent factor score from 4 questions","","1-3 persons","","1-5 scale (least difficult member), reversed, centered","", "", "see text", "see text", "see text", "see text", "see text", "see text")
 ```
 
 ### Effect-Level Scores
@@ -1226,6 +1232,7 @@ desc[3:38,5] <- c("",
 
 cri_long_pool <- cri_long %>%
     ungroup() %>%
+  subset(u_teamid2 != 591 & u_teamid2 != 8101) %>% # one result set per team (85 teams), as in Figure 1
   group_by(u_teamid2) %>%
   select(verif, exact, deviance_abs) %>%
   summarise_all(.funs = c("mean", "sd")) %>%
@@ -1236,6 +1243,7 @@ cri_long_pool <- cri_long %>%
 cri_long_pool_tx <- cri_long %>%
     ungroup() %>%
   subset(Exp1 == 1) %>%
+  subset(u_teamid2 != 591 & u_teamid2 != 8101) %>% # one result set per team (85 teams), as in Figure 1
   group_by(u_teamid2) %>%
   select(verif, exact, deviance_abs) %>%
   summarise_all(.funs = c("mean", "sd")) 
@@ -1248,6 +1256,7 @@ cri_long_pool_t <- cri_long_pool_tx %>%
 cri_long_pool_ox <- cri_long %>%
     ungroup() %>%
   subset(Exp1 == 0) %>%
+  subset(u_teamid2 != 591 & u_teamid2 != 8101) %>% # one result set per team (85 teams), as in Figure 1
   group_by(u_teamid2) %>%
   select(verif, exact, deviance_abs) %>%
   summarise_all(.funs = c("mean", "sd"))
@@ -1259,6 +1268,7 @@ cri_long_pool_o <- cri_long_pool_ox %>%
 
 cri_long_trim_pool <- cri_long_trim %>%
     ungroup() %>%
+  subset(u_teamid2 != 591 & u_teamid2 != 8101) %>% # one result set per team (85 teams), as in Figure 1
   group_by(u_teamid2) %>%
   select(verif, exact, deviance_abs) %>%
   summarise_all(.funs = c("mean", "sd")) %>%
@@ -1269,6 +1279,7 @@ cri_long_trim_pool <- cri_long_trim %>%
 cri_long_trim_pool_t <- cri_long_trim %>%
     ungroup() %>%
   subset(Exp1 == 1) %>%
+  subset(u_teamid2 != 591 & u_teamid2 != 8101) %>% # one result set per team (85 teams), as in Figure 1
   group_by(u_teamid2) %>%
   select(verif, exact, deviance_abs) %>%
   summarise_all(.funs = c("mean", "sd")) %>%
@@ -1279,6 +1290,7 @@ cri_long_trim_pool_t <- cri_long_trim %>%
 cri_long_trim_pool_o <- cri_long_trim %>%
     ungroup() %>%
   subset(Exp1 == 0) %>%
+  subset(u_teamid2 != 591 & u_teamid2 != 8101) %>% # one result set per team (85 teams), as in Figure 1
   group_by(u_teamid2) %>%
   select(verif, exact, deviance_abs) %>%
   summarise_all(.funs = c("mean", "sd")) %>%
@@ -1288,6 +1300,7 @@ cri_long_trim_pool_o <- cri_long_trim %>%
 
 cri_long_cur_pool <- cri_cur_long %>%
     ungroup() %>%
+  subset(u_teamid2 != 591 & u_teamid2 != 8101) %>% # one result set per team (85 teams), as in Figure 1
   group_by(u_teamid2) %>%
   select(verif, exact, deviance_abs) %>%
   summarise_all(.funs = c("mean", "sd")) %>%
@@ -1298,6 +1311,7 @@ cri_long_cur_pool <- cri_cur_long %>%
 cri_long_cur_pool_t <- cri_cur_long %>%
     ungroup() %>%
   subset(Exp1 == 1) %>%
+  subset(u_teamid2 != 591 & u_teamid2 != 8101) %>% # one result set per team (85 teams), as in Figure 1
   group_by(u_teamid2) %>%
   select(verif, exact, deviance_abs) %>%
   summarise_all(.funs = c("mean", "sd")) %>%
@@ -1308,6 +1322,7 @@ cri_long_cur_pool_t <- cri_cur_long %>%
 cri_long_cur_pool_o <- cri_cur_long %>%
     ungroup() %>%
   subset(Exp1 == 0) %>%
+  subset(u_teamid2 != 591 & u_teamid2 != 8101) %>% # one result set per team (85 teams), as in Figure 1
   group_by(u_teamid2) %>%
   select(verif, exact, deviance_abs) %>%
   summarise_all(.funs = c("mean", "sd")) %>%

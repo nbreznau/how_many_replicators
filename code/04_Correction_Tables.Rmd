@@ -16,7 +16,7 @@ This notebook refits all 27 team-level models from `data/data_figs.Rdata` (writt
 
 | Outcome | Variable | Definition |
 |---|---|---|
-| Directional Reproduction | `verif_m` | team share of effects with the same sign and significance as the original |
+| Directional Reproduction | `verif_m` | team share of effects on the same side of 1 as the original, or not significant in both, or within 1% |
 | Exact Replication | `exact_m` | team share of odds ratios within 1% of the original (symmetric ratio) |
 | Replication Error | `dev_m` | team mean of the absolute symmetric ratio difference from the original odds ratio, capped at 7 |
 

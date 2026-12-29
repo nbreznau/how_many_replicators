@@ -111,7 +111,7 @@ Team maximum used for statistics skills and mean for difficulty of replication. 
 
 cri2 <- cri2 %>%
   rowwise() %>%
-      mutate(stat3 = -1*(max(v_341,  v_342,  v_343,  na.rm = T)),  #higher is less dificult replication
+      mutate(stat3 = -1*(max(v_341,  v_342,  v_343,  na.rm = T)),  #v_34: 1 = most difficult ... 5 = easiest; the minus sign makes higher values mean a more difficult replication
              stat4 = mean(c(backgr_exp_teach_stat1,  backgr_exp_teach_stat2,  backgr_exp_teach_stat3),  na.rm = T),  #higher more courses taught
              stat5 = mean(c(backgr_exp_famil_mlm1,  backgr_exp_famil_mlm2,  backgr_exp_famil_mlm3),  na.rm = T),  #higher more MLM familiarity
              stat6 = mean(c(v_181,  v_182,  v_183),  na.rm = T),  #higher is more stat publications
@@ -350,7 +350,7 @@ We have three variables to measure 'verification'
 
 |Metric|Definition|Measure|
 |------|----------|---------|
-|*Verification* (verif)| The direction of the regression coefficient is the same as the original| pos/pos or neg/neg = 1, or both ns diff from zero = 1|
+|*Directional Reproduction* (verif)| The replicated odds ratio is on the same side of 1 as the original, or both are not significant at p < 0.05, or the replication is within 1% of the original (Exact Replication)|1=reproduced, 0=not|
 |*Exact Replication* (exact)|The ratio of the replication odds ratio to the original is within a 1% margin (i.e., within 0.01 decimal places)|1=exact, 0=not|
 |*Replication Error* (deviance_abs)|The absolute deviation as a ratio of the replication from the original|continuous measure starting from exact (=0) and increasing positive values|
 
@@ -629,6 +629,7 @@ cri_team_trimmed <- cri_team_trimmed %>%
 # trim outlier
 cri_team$stat_skill <- ifelse(cri_team$stat_skill < -4, -4, cri_team$stat_skill)
 cri_team_orig$stat_skill <- ifelse(cri_team_orig$stat_skill < -4, -4, cri_team_orig$stat_skill)
+cri_team_trimmed$stat_skill <- ifelse(cri_team_trimmed$stat_skill < -4, -4, cri_team_trimmed$stat_skill) # floor applied to all three datasets (added 2026)
 ```
 
 ### Descriptive output file

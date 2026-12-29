@@ -1,0 +1,219 @@
+how_many_replicators full run
+Started:  2026-12-28 18:38:29 
+R:  R version 4.2.2 (2022-10-31 ucrt) 
+Working directory:  C:/GitHub/how_many_replicators 
+renv project:  TRUE 
+
+==================================================
+Rendering 01_Data_Prep.Rmd at 2026-12-28 18:38:29 
+==================================================
+
+==================================================
+Rendering 02_Analysis.Rmd at 2026-12-28 18:38:35 
+==================================================
+
+==================================================
+Rendering 03_Figures.Rmd at 2026-12-28 18:38:44 
+==================================================
+
+==================================================
+Rendering 04_Correction_Tables.Rmd at 2026-12-28 18:38:53 
+==================================================
+
+==================================================
+Summary
+                     step   ok seconds error
+         01_Data_Prep.Rmd TRUE     5.7      
+          02_Analysis.Rmd TRUE     9.1      
+           03_Figures.Rmd TRUE     8.6      
+ 04_Correction_Tables.Rmd TRUE     2.4      
+
+Treatment (TG) coefficient in the pooled models:
+    data     outcome estimate       se          p  n      r2
+     raw directional  0.04670 0.030449 0.12912801 85 0.16339
+     raw       exact  0.23725 0.064787 0.00045076 85 0.29663
+     raw       error -0.33880 0.226938 0.13944258 85 0.04962
+ curated directional  0.04136 0.022567 0.07059669 85 0.23198
+ curated       exact  0.22396 0.054499 0.00009619 85 0.32615
+ curated       error -0.01613 0.006908 0.02205170 85 0.31346
+ trimmed directional  0.03783 0.028418 0.18713501 81 0.10461
+ trimmed       exact  0.25457 0.065049 0.00019850 81 0.28943
+ trimmed       error -0.34220 0.238030 0.15469206 81 0.04948
+
+Printed tables vs recomputed models (max abs coefficient difference):
+   table printed_heading max_abs_diff_as_labelled max_abs_diff_if_swapped
+  Table4     directional                    0.437                   0.016
+  Table4           exact                    0.438                   0.005
+  Table4           error                    0.323                   0.323
+ TableS8     directional                    0.368                   0.004
+ TableS8           exact                    0.374                   0.005
+ TableS8           error                    0.005                   0.005
+ TableS9     directional                    0.437                   0.005
+ TableS9           exact                    0.440                   0.005
+ TableS9           error                    0.100                   0.100
+
+results/Tbl1.csv (descriptives, supplementary Table S1):
+                                V1                                         V2                  V3
+                                                                                     Effect-Level
+                         Variables                                Measurement         Transparent
+           Raw Replication Results                                                               
+                             Cases                                                           1872
+                      Verification same direction, both n.s., or within 1% =1   0.956730769230769
+                Exact Verification                   within 1% of original =1   0.774038461538462
+                          Deviance    absolute ratio difference from original  0.0137323717948718
+                      Deviance, SD                              team-level SD  0.0381198349456683
+       Trimmed Replication Results                                                               
+                             Cases                                                           1776
+                      Verification same direction, both n.s., or within 1% =1   0.962837837837838
+                Exact Verification                   within 1% of original =1   0.800112612612613
+                          Deviance    absolute ratio difference from original  0.0122522522522523
+                      Deviance, SD                              team-level SD  0.0365058127032078
+       Curated Replication Results                                                               
+                             Cases                                                           1872
+                      Verification same direction, both n.s., or within 1% =1   0.981837606837607
+                Exact Verification                   within 1% of original =1   0.845619658119658
+                          Deviance    absolute ratio difference from original 0.00786057692307692
+                      Deviance, SD                              team-level SD  0.0259935301181807
+             Independent Variables                                                               
+                             Stata                          other software =0   0.666666666666667
+                                SD                                              0.477566932940919
+                  Sociology Degree                           other degrees =0   0.487179487179487
+                                SD                                              0.506369683541833
+                       Stats-Skill       latent factor score from 4 questions -0.0366318970396364
+                                SD                                               1.78594298925413
+                         Team Size                                1-3 persons     2.1025641025641
+                                SD                                              0.787897662165515
+                        Difficulty        latent factor score from 1 question -0.0884615384615383
+                                SD                                              0.642616110587841
+            Qualitative Categories                                                               
+                           Mistake                                   see text   0.230769230769231
+                        Procedural                                   see text   0.128205128205128
+                Mistake-Procedural                                   see text   0.205128205128205
+                 Missing Component                                   see text  0.0256410256410256
+                  Interpretational                                   see text                   0
+ Questionable Methods Competencies                                   see text                   0
+                 V4                  V5                  V6                 V7                 V8
+                                                 Team-Level                                      
+             Opaque              Pooled         Transparent             Opaque             Pooled
+                                                       <NA>               <NA>               <NA>
+               1874                3746                  39                 46                 85
+  0.892209178228389   0.924452749599573   0.956730769230769  0.885971067221067   0.91769093363921
+  0.500533617929562   0.637213027229044   0.774038461538462   0.49138296950797  0.618090603866466
+  0.321758804695838   0.167827816337427  0.0137323717948718  0.318315313510626  0.181778132741495
+   1.38425376092275   0.991356365276909  0.0243265621861672   1.36253296080041   1.01885694030636
+                                                       <NA>               <NA>               <NA>
+               1764                3540                  37                 44                 81
+  0.918934240362812   0.940960451977401   0.962837837837838  0.913369138369138  0.935690380812332
+  0.527210884353742   0.664124293785311   0.800112612612613   0.51969738969739  0.646226209793283
+  0.332051020408163   0.171609604519774  0.0122522522522523  0.329368371448371  0.186279390835488
+    1.4256735700791    1.01920684225789  0.0240832070713601   1.40747457082767   1.04955085868721
+                                                       <NA>               <NA>               <NA>
+               1875                3747                  39                 46                 85
+             0.9232   0.952495329597011   0.981837606837607  0.916539977477478  0.945811328569949
+  0.588266666666667   0.716840138777689   0.845619658119658  0.577280405405405  0.697570415242829
+ 0.0272213333333333  0.0175487056311716 0.00786057692307692  0.030794359984985 0.0205136986124055
+ 0.0640561267807947  0.0498386876241304  0.0153796164219028 0.0498484265745476 0.0399263999504283
+                                                       <NA>               <NA>               <NA>
+  0.630434782608696   0.647058823529412                <NA>               <NA>               <NA>
+  0.488020748747151   0.480720747393734                <NA>               <NA>               <NA>
+                0.5   0.494117647058824                <NA>               <NA>               <NA>
+  0.505525029603437    0.50293257646586                <NA>               <NA>               <NA>
+  0.131830399452842  0.0545359340033522                <NA>               <NA>               <NA>
+    1.5392377445784    1.64902519041063                <NA>               <NA>               <NA>
+   2.23913043478261    2.17647058823529                <NA>               <NA>               <NA>
+  0.765500057586053   0.774234961694681                <NA>               <NA>               <NA>
+  0.015217391304348 -0.0323529411764704                <NA>               <NA>               <NA>
+  0.860288683150888   0.765502709178161                <NA>               <NA>               <NA>
+                                                       <NA>               <NA>               <NA>
+  0.326086956521739   0.282352941176471                <NA>               <NA>               <NA>
+  0.739130434782609   0.458823529411765                <NA>               <NA>               <NA>
+  0.217391304347826   0.211764705882353                <NA>               <NA>               <NA>
+ 0.0652173913043478  0.0470588235294118                <NA>               <NA>               <NA>
+ 0.0652173913043478  0.0352941176470588                <NA>               <NA>               <NA>
+ 0.0652173913043478  0.0352941176470588                <NA>               <NA>               <NA>
+                     V9                V10                V11
+ Team-Level Dichotomous                                      
+                     TG                 OG             Pooled
+                   <NA>               <NA>               <NA>
+                     39                 46                 85
+      0.794871794871795  0.652173913043478  0.717647058823529
+      0.615384615384615 0.0652173913043478  0.317647058823529
+     0.0137323717948718  0.328146776416885  0.183886049590314
+     0.0243265621861672   1.39162734112596   1.03081763185549
+                   <NA>               <NA>               <NA>
+                     37                 44                 81
+      0.837837837837838  0.681818181818182  0.753086419753086
+      0.648648648648649 0.0681818181818182  0.333333333333333
+     0.0122522522522523  0.335082425344925  0.187616790722346
+     0.0240832070713601   1.42321840938998   1.05601986999548
+                   <NA>               <NA>               <NA>
+                     39                 46                 85
+      0.871794871794872  0.760869565217391  0.811764705882353
+      0.641025641025641  0.130434782608696  0.364705882352941
+    0.00786057692307692 0.0281249118683901 0.0188271581875994
+     0.0153796164219028  0.049106682545531 0.0387561376996456
+                   <NA>               <NA>               <NA>
+                   <NA>               <NA>               <NA>
+                   <NA>               <NA>               <NA>
+                   <NA>               <NA>               <NA>
+                   <NA>               <NA>               <NA>
+                   <NA>               <NA>               <NA>
+                   <NA>               <NA>               <NA>
+                   <NA>               <NA>               <NA>
+                   <NA>               <NA>               <NA>
+                   <NA>               <NA>               <NA>
+                   <NA>               <NA>               <NA>
+                   <NA>               <NA>               <NA>
+                   <NA>               <NA>               <NA>
+                   <NA>               <NA>               <NA>
+                   <NA>               <NA>               <NA>
+                   <NA>               <NA>               <NA>
+                   <NA>               <NA>               <NA>
+                   <NA>               <NA>               <NA>
+
+Finished:  2026-12-28 18:38:55 
+
+R version 4.2.2 (2022-10-31 ucrt)
+Platform: x86_64-w64-mingw32/x64 (64-bit)
+Running under: Windows 10 x64 (build 26200)
+
+Matrix products: default
+
+locale:
+[1] LC_COLLATE=English_United States.utf8  LC_CTYPE=English_United States.utf8   
+[3] LC_MONETARY=English_United States.utf8 LC_NUMERIC=C                          
+[5] LC_TIME=English_United States.utf8    
+
+attached base packages:
+[1] stats     graphics  grDevices datasets  utils     methods   base     
+
+other attached packages:
+ [1] ggridges_0.5.4     extrafont_0.19     specr_1.0.0        ggtext_0.1.2       see_0.7.4         
+ [6] rvest_1.0.3        sjlabelled_1.2.0   sjmisc_2.8.9       sjPlot_2.8.12      jtools_2.2.1      
+[11] lme4_1.1-31        Matrix_1.5-1       ggpubr_0.5.0       ggplot2_3.4.1      lavaanPlot_0.6.2  
+[16] lavaan_0.6-13      kableExtra_1.3.4   ragg_1.2.5         boot_1.3-28        knitr_1.42        
+[21] readxl_1.4.2       tidyr_1.3.0        lattice_0.20-45    readr_2.1.4        dplyr_1.1.1       
+[26] readstata13_0.10.0 pacman_0.5.1      
+
+loaded via a namespace (and not attached):
+  [1] minqa_1.2.5        colorspace_2.1-0   ggsignif_0.6.4     rprojroot_2.0.3    estimability_1.4.1
+  [6] parameters_0.20.1  gridtext_0.1.5     rstudioapi_0.14    farver_2.1.1       listenv_0.9.0     
+ [11] furrr_0.3.1        bit64_4.0.5        fansi_1.0.4        mvtnorm_1.1-3      xml2_1.3.3        
+ [16] codetools_0.2-18   splines_4.2.2      mnormt_2.1.1       cachem_1.0.7       jsonlite_1.8.4    
+ [21] nloptr_2.0.3       ggeffects_1.1.4    Rttf2pt1_1.3.12    broom_1.0.4        png_0.1-8         
+ [26] effectsize_0.8.2   DiagrammeR_1.0.9   compiler_4.2.2     httr_1.4.5         sjstats_0.18.2    
+ [31] emmeans_1.8.5      backports_1.4.1    fastmap_1.1.1      cli_3.6.1          visNetwork_2.1.2  
+ [36] htmltools_0.5.5    tools_4.2.2        igraph_1.4.1       gtable_0.3.3       glue_1.6.2        
+ [41] Rcpp_1.0.10        carData_3.0-5      cellranger_1.1.0   jquerylib_0.1.4    vctrs_0.6.1       
+ [46] svglite_2.1.1      nlme_3.1-160       extrafontdb_1.0    insight_0.19.1     xfun_0.38         
+ [51] stringr_1.5.0      globals_0.16.2     lifecycle_1.0.3    renv_0.17.2        rstatix_0.7.2     
+ [56] future_1.32.0      MASS_7.3-58.1      scales_1.2.1       vroom_1.6.1        hms_1.1.3         
+ [61] parallel_4.2.2     RColorBrewer_1.1-3 yaml_2.3.7         pander_0.6.5       sass_0.4.5        
+ [66] stringi_1.7.12     highr_0.10         bayestestR_0.13.0  rlang_1.1.0        pkgconfig_2.0.3   
+ [71] systemfonts_1.0.4  evaluate_0.20      purrr_1.0.1        labeling_0.4.2     htmlwidgets_1.6.2 
+ [76] bit_4.0.5          cowplot_1.1.1      tidyselect_1.2.0   parallelly_1.35.0  here_1.0.1        
+ [81] magrittr_2.0.3     R6_2.5.1           generics_0.1.3     pillar_1.9.0       withr_2.5.0       
+ [86] datawizard_0.6.5   abind_1.4-5        tibble_3.2.1       performance_0.10.2 modelr_0.1.11     
+ [91] crayon_1.5.2       car_3.1-2          utf8_1.2.3         tzdb_0.3.0         rmarkdown_2.19    
+ [96] grid_4.2.2         pbivnorm_0.6.0     digest_0.6.31      webshot_0.5.4      textshaping_0.3.6 
+[101] stats4_4.2.2       munsell_0.5.0      viridisLite_0.4.1  bslib_0.4.2       
