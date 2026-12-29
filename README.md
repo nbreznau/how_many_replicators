@@ -14,7 +14,7 @@ This study investigates researcher variability in computational reproduction, an
 
 ## Reproducing the results
 
-The published results were produced in R 4.2.2 on Windows (August 2023, on the `anon` branch; see the `sessionInfo()` at the end of each knitted notebook in that branch). To rebuild that environment and rerun everything:
+The published results were produced in R 4.2.2 on Windows (August 2023; see the `sessionInfo()` at the end of each knitted notebook in that branch), but the entire workflow was rerun December 2026 after some errors were noted in the manuscript. To rebuild the environment and rerun everything:
 
 1. Install R 4.2.2 (and Rtools42 for the few packages built from source) and open `how_many_replicators.Rproj` in RStudio.
 2. Run `source("code/00_setup_environment.R")` once. It creates a project library with renv, installs the package versions recorded in the 2023 run from a dated CRAN snapshot, writes `logs/package_versions_check.csv` and updates `renv.lock`.
